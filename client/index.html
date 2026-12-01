@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vitrine – local shops in one place</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Member 3: home page, browse vitrines (FR5) -->
+  <header id="navbar" class="navbar"></header>
+  <main>
+    <section class="hero">
+      <h1>Browse local vitrines</h1>
+      <p>Each vitrine is a small shop window run by a local seller. Find products and services, then send your order to one vitrine at a time.</p>
+      <form class="search-bar" action="/shop/search.html" role="search">
+        <label class="visually-hidden" for="q">Search products and services</label>
+        <input id="q" name="q" type="search" placeholder="Try coffee, dates or logo design">
+        <button class="btn" type="submit">Search</button>
+      </form>
+    </section>
+    <section>
+      <h2>Open vitrines</h2>
+      <div id="vitrines" class="grid"><p class="muted">Loading vitrines…</p></div>
+    </section>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/shop/cards.js"></script>
+  <script src="/shop/home.js"></script>
+</body>
+</html>

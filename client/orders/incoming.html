@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders – Vitrine</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Member 4: the seller's incoming orders and status updates (FR9) -->
+  <header id="navbar" class="navbar"></header>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Orders</h1>
+        <p class="muted">Move each order forward one step: accept it, mark it ready, then completed.</p>
+      </div>
+    </div>
+    <div class="tabs" role="group" aria-label="Filter by status">
+      <button type="button" class="chip active" aria-pressed="true" data-filter="">All</button>
+      <button type="button" class="chip" aria-pressed="false" data-filter="pending">Pending</button>
+      <button type="button" class="chip" aria-pressed="false" data-filter="accepted">Accepted</button>
+      <button type="button" class="chip" aria-pressed="false" data-filter="ready">Ready</button>
+      <button type="button" class="chip" aria-pressed="false" data-filter="completed">Completed</button>
+    </div>
+    <div id="orders"><p class="muted">Loading…</p></div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/orders/order-card.js"></script>
+  <script src="/orders/incoming.js"></script>
+</body>
+</html>

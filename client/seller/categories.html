@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Categories – Vitrine</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Member 2: categories of my vitrine (FR3) -->
+  <header id="navbar" class="navbar"></header>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Categories</h1>
+        <p class="muted">Group what you sell. Every product belongs to one category.</p>
+      </div>
+    </div>
+    <div class="split">
+      <form id="category-form" class="panel form">
+        <h2>New category</h2>
+        <label>Name <input name="name" required maxlength="40" placeholder="e.g. Coffee beans"></label>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button class="btn" type="submit">Add category</button>
+      </form>
+      <section class="panel">
+        <div id="categories"><p class="muted">Loading…</p></div>
+      </section>
+    </div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/seller/categories.js"></script>
+</body>
+</html>

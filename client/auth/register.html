@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account – Vitrine</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Member 1: registration page (FR1) -->
+  <header id="navbar" class="navbar"></header>
+  <main class="narrow">
+    <div class="panel">
+      <h1>Create your account</h1>
+      <p class="muted">Customers browse and order. Sellers open their own vitrine.</p>
+      <form id="register-form" class="form">
+        <label>Full name <input name="name" required minlength="2" maxlength="60" autocomplete="name"></label>
+        <label>Email <input name="email" type="email" required autocomplete="email"></label>
+        <label>Password
+          <input name="password" type="password" required minlength="6" autocomplete="new-password">
+          <span class="hint">At least 6 characters.</span>
+        </label>
+        <fieldset>
+          <legend>Account type</legend>
+          <label class="check"><input type="radio" name="role" value="customer" checked> Customer: browse and order</label>
+          <label class="check"><input type="radio" name="role" value="seller"> Seller: open a vitrine</label>
+        </fieldset>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button class="btn" type="submit">Create account</button>
+      </form>
+      <p class="muted small">Already registered? <a href="/auth/login.html">Log in</a></p>
+    </div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/auth/register.js"></script>
+</body>
+</html>

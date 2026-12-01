@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My vitrine – Vitrine</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Member 2: create / edit my vitrine (FR2) -->
+  <header id="navbar" class="navbar"></header>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>My vitrine</h1>
+        <p class="muted" id="subtitle">Name, logo and contact details that customers see.</p>
+      </div>
+    </div>
+    <div class="split">
+      <form id="vitrine-form" class="panel form">
+        <label>Vitrine name <input name="name" required maxlength="60"></label>
+        <label>Description <textarea name="description" maxlength="300"></textarea></label>
+        <label>Logo image URL
+          <input name="logo_url" placeholder="/img/vitrines/qahwa.svg or https://...">
+          <span class="hint">A link to a square image.</span>
+        </label>
+        <label>Contact phone <input name="contact_phone" type="tel" maxlength="20"></label>
+        <label>Contact email <input name="contact_email" type="email"></label>
+        <label>Status
+          <select name="status">
+            <option value="active">Active: customers can see it</option>
+            <option value="inactive">Inactive: hidden from customers</option>
+          </select>
+        </label>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button class="btn" type="submit" id="save-button">Create vitrine</button>
+      </form>
+      <aside>
+        <h2>How customers see it</h2>
+        <div id="preview"></div>
+      </aside>
+    </div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/seller/vitrine.js"></script>
+</body>
+</html>

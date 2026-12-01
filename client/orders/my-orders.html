@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My orders – Vitrine</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Member 4: the customer's orders and their status (FR9) -->
+  <header id="navbar" class="navbar"></header>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>My orders</h1>
+        <p class="muted">Each order moves through pending, accepted, ready and completed.</p>
+      </div>
+    </div>
+    <div id="notice"></div>
+    <div id="orders"><p class="muted">Loading…</p></div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/orders/order-card.js"></script>
+  <script src="/orders/my-orders.js"></script>
+</body>
+</html>

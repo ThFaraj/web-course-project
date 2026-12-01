@@ -1,0 +1,21 @@
+{
+  "name": "vitrine-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SWE 381 Vitrine Platform: HTML/CSS/JS client + Express REST API + SQLite",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning server/server.js",
+    "seed": "node --disable-warning=ExperimentalWarning server/seed.js",
+    "check": "node tests/api-check.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
+  }
+}
