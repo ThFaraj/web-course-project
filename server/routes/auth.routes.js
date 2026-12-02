@@ -1,20 +1,30 @@
-
 const express = require('express');
 const User = require('../models/User');
 
 const router = express.Router();
 
-// Start a new session
-function startSession(req, userId) {
+function publicUser(user) {
+  return {
+    id: user.id || String(user._id),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
+}
+
+// Start a new session with only safe user fields
+function startSession(req, user) {
+  const safeUser = publicUser(user);
   return new Promise((resolve, reject) => {
     req.session.regenerate((err) => {
       if (err) return reject(err);
 
-      req.session.userId = userId;
+      req.session.userId = safeUser.id;
+      req.session.user = safeUser;
 
       req.session.save((err) => {
         if (err) return reject(err);
-        resolve();
+        resolve(safeUser);
       });
     });
   });
@@ -22,70 +32,50 @@ function startSession(req, userId) {
 
 // ---------- REGISTER ----------
 // POST /api/auth/register
-router.post('/register', async (req, res) => {
+router.post('/register', async (req, res, next) => {
   try {
     const { name, email, password, role } = req.body || {};
 
-    // Validate input
- if (
-  typeof name !== 'string' || !name.trim() ||
-  typeof email !== 'string' || !email.trim() ||
-  typeof password !== 'string' || !password ||
-  (role && !['customer', 'seller'].includes(role))
-) {
+    if (
+      typeof name !== 'string' || !name.trim() ||
+      typeof email !== 'string' || !email.trim() ||
+      typeof password !== 'string' || !password ||
+      (role && !['customer', 'seller'].includes(role))
+    ) {
       return res.status(400).json({
-        error: 'Please provide valid registration data.'
+        error: 'Please provide valid registration data.',
       });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Check duplicate email
-    const existingUser = await User.findOne({
-      email: normalizedEmail
-    });
-
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(409).json({
-        error: 'Email is already registered.'
+        error: 'Email is already registered.',
       });
     }
 
-    // Create user (password is hashed automatically in User.js)
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       password,
-      role: role || 'customer'
+      role: role || 'customer',
     });
 
-    // Start session
-   await startSession(req, user);
-
-    return res.status(201).json({ user });
-
+    const safeUser = await startSession(req, user);
+    return res.status(201).json({ user: safeUser });
   } catch (err) {
-    if (err.code === 11000) {
-      return res.status(409).json({
-        error: 'Email is already registered.'
-      });
-    }
-
-    console.error('Registration error:', err.message);
-
-    return res.status(500).json({
-      error: 'Registration failed.'
-    });
+    return next(err);
   }
 });
 
 // ---------- LOGIN ----------
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
 
-    // Validate input
     if (
       typeof email !== 'string' ||
       !email.trim() ||
@@ -93,35 +83,25 @@ router.post('/login', async (req, res) => {
       !password
     ) {
       return res.status(400).json({
-        error: 'Email and password are required.'
+        error: 'Email and password are required.',
       });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Password is select:false, so explicitly include it
-    const user = await User.findOne({
-      email: normalizedEmail
-    }).select('+password');
+    // Password is select:false, so explicitly include it only for verification
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
 
-    // Wrong email or password
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({
-        error: 'Invalid email or password.'
+        error: 'Invalid email or password.',
       });
     }
 
-    // Start session
-await startSession(req, user);
-    
-    return res.status(200).json({ user });
-
+    const safeUser = await startSession(req, user);
+    return res.status(200).json({ user: safeUser });
   } catch (err) {
-    console.error('Login error:', err.message);
-
-    return res.status(500).json({
-      error: 'Login failed.'
-    });
+    return next(err);
   }
 });
 
@@ -136,13 +116,13 @@ router.post('/logout', (req, res) => {
     if (err) {
       console.error('Logout error:', err.message);
       return res.status(500).json({
-        error: 'Logout failed.'
+        error: 'Logout failed.',
       });
     }
 
     res.clearCookie('vitrine.sid', {
       httpOnly: true,
-      sameSite: 'lax'
+      sameSite: 'lax',
     });
 
     return res.sendStatus(204);
@@ -151,26 +131,23 @@ router.post('/logout', (req, res) => {
 
 // ---------- CURRENT USER ----------
 // GET /api/auth/me
-router.get('/me', async (req, res) => {
+router.get('/me', async (req, res, next) => {
   try {
-    if (!req.session || !req.session.userId) {
+    const userId = req.session?.userId || req.session?.user?.id;
+    if (!userId) {
       return res.status(200).json({ user: null });
     }
 
-    const user = await User.findById(req.session.userId);
-
+    const user = await User.findById(userId);
     if (!user) {
       return res.status(200).json({ user: null });
     }
 
-    return res.status(200).json({ user });
-
+    const safeUser = publicUser(user);
+    req.session.user = safeUser;
+    return res.status(200).json({ user: safeUser });
   } catch (err) {
-    console.error('Get current user error:', err.message);
-
-    return res.status(500).json({
-      error: 'Could not get current user.'
-    });
+    return next(err);
   }
 });
 
