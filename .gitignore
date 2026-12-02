@@ -3,3 +3,8 @@ data/
 .env
 *.log
 .DS_Store
+
+# Personal study notes and audio (kept local, not shared)
+docs/member-2/
+*.mp3
+*.wav
