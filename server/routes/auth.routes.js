@@ -39,11 +39,11 @@ router.post('/register', async (req, res, next) => {
     if (
       typeof name !== 'string' || !name.trim() ||
       typeof email !== 'string' || !email.trim() ||
-      typeof password !== 'string' || !password ||
+      typeof password !== 'string' || password.length < 6 ||
       (role && !['customer', 'seller'].includes(role))
     ) {
       return res.status(400).json({
-        error: 'Please provide valid registration data.',
+        error: 'Please provide valid registration data (password must be at least 6 characters).',
       });
     }
 
