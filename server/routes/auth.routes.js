@@ -20,15 +20,6 @@ function startSession(req, userId) {
   });
 }
 
-
-      req.session.save((err) => {
-        if (err) return reject(err);
-        resolve();
-      });
-    });
-  });
-}
-
 // ---------- REGISTER ----------
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
