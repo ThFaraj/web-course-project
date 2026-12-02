@@ -11,20 +11,44 @@ module.exports = function errorHandler(err, req, res, next) {
 
   // MongoDB unique index broken (same email, same category name, same favorite ...)
   if (err.code === 11000) {
-    return res.status(409).json({ error: 'This record already exists' });
+    const payload = { error: 'This record already exists' };
+    if (err.errorCode || err.customCode) payload.code = err.errorCode || err.customCode;
+    return res.status(409).json(payload);
   }
 
   // Mongoose schema rules (required, enum, min ...)
   if (err.name === 'ValidationError') {
     const first = Object.values(err.errors)[0];
-    return res.status(400).json({ error: first ? first.message : 'One of the values is not allowed' });
+    const payload = {
+      error: first ? first.message : 'One of the values is not allowed',
+    };
+    if (err.code && typeof err.code === 'string') payload.code = err.code;
+    return res.status(400).json(payload);
   }
 
   // A badly formed id in the URL, such as /api/products/abc
   if (err.name === 'CastError') {
-    return res.status(404).json({ error: 'Not found' });
+    const payload = { error: 'Not found' };
+    if (err.code && typeof err.code === 'string') payload.code = err.code;
+    return res.status(404).json(payload);
+  }
+
+  // Explicit not-found or HTTP status errors passed via next(err)
+  const status = err.status || err.statusCode;
+  if (status === 404) {
+    const payload = { error: err.message || 'Not found' };
+    if (err.code) payload.code = err.code;
+    return res.status(404).json(payload);
+  }
+
+  if (status && status >= 400 && status < 500) {
+    const payload = { error: err.message || 'Request failed' };
+    if (err.code) payload.code = err.code;
+    return res.status(status).json(payload);
   }
 
   console.error(err); // a real bug: print it for the developer
-  res.status(500).json({ error: 'Something went wrong on the server' });
+  const payload = { error: 'Something went wrong on the server' };
+  if (err.code && typeof err.code === 'string') payload.code = err.code;
+  res.status(500).json(payload);
 };
