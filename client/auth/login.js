@@ -16,7 +16,7 @@ async function main() {
   }
 
   const form = document.getElementById('login-form');
-  form.addEventListener('submit', async (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault();
     const errorBox = document.getElementById('form-error');
     errorBox.textContent = '';
@@ -26,7 +26,8 @@ async function main() {
     } catch (err) {
       errorBox.textContent = err.message; // e.g. 401 "Wrong email or password"
     }
-  });
+  };
+  form.addEventListener('submit', (event) => { onSubmit(event); });
 
   document.querySelectorAll('[data-email]').forEach((button) => {
     button.addEventListener('click', () => {

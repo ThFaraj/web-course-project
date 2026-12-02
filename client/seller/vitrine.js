@@ -21,7 +21,7 @@ async function main() {
     document.getElementById('form-error').textContent = '';
   });
 
-  form.addEventListener('submit', async (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault();
     const errorBox = document.getElementById('form-error');
     errorBox.textContent = '';
@@ -32,7 +32,8 @@ async function main() {
     } catch (err) {
       errorBox.textContent = err.message; // e.g. 400 "Contact email is not valid"
     }
-  });
+  };
+  form.addEventListener('submit', (event) => { onSubmit(event); });
 }
 
 function fillForm(form, vitrine) {

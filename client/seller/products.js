@@ -45,7 +45,7 @@ async function load() {
         </tr>`).join('')}</tbody>
     </table>`;
 
-  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => remove(b.dataset.delete, b.dataset.name)));
+  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => { remove(b.dataset.delete, b.dataset.name); }));
 }
 
 async function remove(id, name) {

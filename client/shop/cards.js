@@ -33,7 +33,9 @@ function shopLogoHTML(name, logo, size) {
 // "Good morning" / "Good afternoon" / "Good evening"
 function shopGreeting() {
   const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
 /* ---------- Cards ---------- */

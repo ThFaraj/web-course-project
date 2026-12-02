@@ -76,6 +76,20 @@ router.get('/categories', async (req, res) => {
     .map((c) => ({ ...c.toJSON(), vitrineName: vitrineName[String(c.vitrineId)] })));
 });
 
+// Checks the search filters. Returns the error message for a 400, or null when they are fine.
+function filterError({ vitrineIds, categoryIds, minPrice, maxPrice, availability }) {
+  if (!vitrineIds.every(isId)) return 'vitrineId is not valid';
+  if (!categoryIds.every(isId)) return 'categoryId is not valid';
+  for (const [name, value] of Object.entries({ minPrice, maxPrice })) {
+    if (value !== undefined && value !== '' && Number.isNaN(Number(value))) return `${name} must be a number`;
+  }
+  if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) return 'minPrice cannot be higher than maxPrice';
+  if (availability && !['available', 'unavailable'].includes(availability)) {
+    return 'availability must be available or unavailable';
+  }
+  return null;
+}
+
 // GET /api/products?q=&vitrineId=&categoryId=&minPrice=&maxPrice=&availability=available
 // vitrineId and categoryId take one id or several, separated by commas: ?categoryId=id1,id2
 router.get('/products', async (req, res) => {
@@ -84,20 +98,8 @@ router.get('/products', async (req, res) => {
   const categoryIds = idList(req.query.categoryId);
 
   // 1) validate the filters
-  for (const [name, ids] of Object.entries({ vitrineId: vitrineIds, categoryId: categoryIds })) {
-    if (!ids.every(isId)) return res.status(400).json({ error: `${name} is not valid` });
-  }
-  for (const [name, value] of Object.entries({ minPrice, maxPrice })) {
-    if (value !== undefined && value !== '' && Number.isNaN(Number(value))) {
-      return res.status(400).json({ error: `${name} must be a number` });
-    }
-  }
-  if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
-    return res.status(400).json({ error: 'minPrice cannot be higher than maxPrice' });
-  }
-  if (availability && !['available', 'unavailable'].includes(availability)) {
-    return res.status(400).json({ error: 'availability must be available or unavailable' });
-  }
+  const error = filterError({ vitrineIds, categoryIds, minPrice, maxPrice, availability });
+  if (error) return res.status(400).json({ error });
 
   // 2) build ONE filter object: each filter that has a value adds one condition
   const activeIds = await Vitrine.find({ status: 'active' }).distinct('_id');

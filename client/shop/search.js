@@ -27,7 +27,8 @@ async function main() {
   // one handler for every checkbox in the two lists
   document.querySelector('.filters').addEventListener('change', (event) => {
     const box = event.target;
-    const set = box.name === 'vitrine' ? state.vitrineIds : box.name === 'category' ? state.categoryIds : null;
+    const lists = { vitrine: state.vitrineIds, category: state.categoryIds };
+    const set = lists[box.name];
     if (!set) return;
     if (box.checked) set.add(box.value); else set.delete(box.value);
     search();
@@ -77,7 +78,8 @@ async function search() {
     return;
   }
   const full = params(true);
-  history.replaceState(null, '', `${location.pathname}${full.toString() ? `?${full}` : ''}`);
+  const query = full.toString();
+  history.replaceState(null, '', query ? `${location.pathname}?${query}` : location.pathname);
 
   try {
     // 1) without the vitrine and category ticks: this fills the two checkbox lists and their counts
@@ -141,7 +143,7 @@ function renderResults(products) {
     ? `${plural(products.length, 'result')} for “${state.q}”`
     : `${plural(products.length, 'product')}`;
   document.getElementById('subtitle').textContent = products.length ? `From ${plural(vitrineCount, 'vitrine')}` : '';
-  document.title = `${state.q ? `${state.q} – ` : ''}Search – Vitrine`;
+  document.title = state.q ? `${state.q} – Search – Vitrine` : 'Search – Vitrine';
 
   // "Filtered by" buttons: one per filter that is on
   const chip = (key, text) => `<button class="btn btn-sm" type="button" data-unset="${escapeHtml(key)}"

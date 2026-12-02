@@ -110,11 +110,12 @@ function renderSidebar(user, vitrine, active) {
       <nav class="sn" aria-label="Account"><a href="#" id="logout-link">${icon('logout')}Log out</a></nav>
     </div>`;
 
-  document.getElementById('logout-link').addEventListener('click', async (event) => {
+  const logOut = async (event) => {
     event.preventDefault();
     await api.post('/api/auth/logout');
     location.href = '/auth/login.html';
-  });
+  };
+  document.getElementById('logout-link').addEventListener('click', (event) => { logOut(event); });
 }
 
 /* ---------- small helpers for the seller pages ---------- */

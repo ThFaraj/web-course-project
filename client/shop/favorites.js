@@ -7,7 +7,7 @@ async function main() {
   renderShopFooter();
 
   // the heart and the "Remove from favorites" button both remove the product from this list
-  document.getElementById('favorites').addEventListener('click', async (event) => {
+  const onClick = async (event) => {
     const button = event.target.closest('[data-fav], [data-remove]');
     if (!button) return;
     const id = button.dataset.fav || button.dataset.remove;
@@ -21,7 +21,8 @@ async function main() {
       button.disabled = false;
       toast(err.message, 'error');
     }
-  });
+  };
+  document.getElementById('favorites').addEventListener('click', (event) => { onClick(event); });
 
   try {
     products = await api.get('/api/favorites');

@@ -56,7 +56,7 @@ async function load() {
       <tbody>${orders.map(rowHTML).join('')}</tbody>
     </table>`;
 
-  box.querySelectorAll('[data-next]').forEach((button) => button.addEventListener('click', () => moveForward(button)));
+  box.querySelectorAll('[data-next]').forEach((button) => button.addEventListener('click', () => { moveForward(button); }));
 }
 
 function rowHTML(order) {

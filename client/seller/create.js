@@ -7,7 +7,7 @@ async function main() {
   const form = document.getElementById('vitrine-form');
   wirePreview(form.elements.logo, document.getElementById('logo-preview'));
 
-  form.addEventListener('submit', async (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault();
     const errorBox = document.getElementById('form-error');
     errorBox.textContent = '';
@@ -18,7 +18,8 @@ async function main() {
     } catch (err) {
       errorBox.textContent = err.message; // e.g. 400 "Vitrine name is required"
     }
-  });
+  };
+  form.addEventListener('submit', (event) => { onSubmit(event); });
 }
 
 main();

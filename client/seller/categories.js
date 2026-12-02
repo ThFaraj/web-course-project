@@ -2,7 +2,7 @@
 async function main() {
   const ctx = await initSellerPage('categories');
   if (!ctx) return;
-  document.getElementById('category-form').addEventListener('submit', addCategory);
+  document.getElementById('category-form').addEventListener('submit', (event) => { addCategory(event); });
   load();
 }
 
@@ -30,8 +30,8 @@ async function load() {
         </tr>`).join('')}</tbody>
     </table>`;
 
-  box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => rename(b.dataset.rename, b.dataset.name, b.dataset.description)));
-  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => remove(b.dataset.delete, b.dataset.name)));
+  box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => { rename(b.dataset.rename, b.dataset.name, b.dataset.description); }));
+  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => { remove(b.dataset.delete, b.dataset.name); }));
 }
 
 async function addCategory(event) {

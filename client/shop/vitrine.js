@@ -12,7 +12,7 @@ async function main() {
   } catch (err) {
     document.getElementById('vitrine-head').outerHTML = `
       <section class="card empty-box"><h1 class="page-title">Vitrine not found</h1>
-        <p class="muted">It may be closed for now.</p><a class="btn btn-p" href="/">See all vitrines</a></section>`;
+        <p class="muted">${escapeHtml(err.message)}. It may be closed for now.</p><a class="btn btn-p" href="/">See all vitrines</a></section>`;
     document.getElementById('vitrine-body').remove();
     return;
   }
@@ -56,9 +56,10 @@ function renderCategories() {
   const total = vitrine.categories.reduce((sum, c) => sum + c.productCount, 0);
   const entries = [{ id: '', name: 'All products', productCount: total }, ...vitrine.categories];
   const on = (c) => (c.id || null) === activeCategory;
-  document.getElementById('cat-nav').innerHTML = `<h2>Categories</h2>${entries.map((c) => `
+  const navButtons = entries.map((c) => `
     <button type="button" data-cat="${escapeHtml(c.id)}" aria-pressed="${on(c)}">
-      <span>${escapeHtml(c.name)}</span><span class="num${on(c) ? '' : ' muted'}">${c.productCount}</span></button>`).join('')}`;
+      <span>${escapeHtml(c.name)}</span><span class="num${on(c) ? '' : ' muted'}">${c.productCount}</span></button>`);
+  document.getElementById('cat-nav').innerHTML = '<h2>Categories</h2>' + navButtons.join('');
   document.getElementById('cat-chips').innerHTML = entries.map((c) => `
     <button type="button" class="chip${on(c) ? ' chip-on' : ''}" data-cat="${escapeHtml(c.id)}" aria-pressed="${on(c)}">
       ${escapeHtml(c.id ? c.name : 'All')} <span class="num${on(c) ? '' : ' muted'}">${c.productCount}</span></button>`).join('');

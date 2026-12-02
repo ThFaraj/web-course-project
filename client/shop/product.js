@@ -14,7 +14,7 @@ async function main() {
   } catch (err) {
     document.getElementById('product').innerHTML = `
       <div class="card empty-box"><h1 class="page-title">Product not found</h1>
-        <p class="muted">It may have been removed, or its vitrine is closed for now.</p>
+        <p class="muted">${escapeHtml(err.message)}. It may have been removed, or its vitrine is closed for now.</p>
         <a class="btn btn-p" href="/shop/search.html">Back to search</a></div>`;
     return;
   }
@@ -62,7 +62,7 @@ function render() {
   if (isCustomer() && available()) {
     document.getElementById('dec').addEventListener('click', () => setQuantity(quantity - 1));
     document.getElementById('inc').addEventListener('click', () => setQuantity(quantity + 1));
-    document.getElementById('add-to-cart').addEventListener('click', () => addToCart());
+    document.getElementById('add-to-cart').addEventListener('click', () => { addToCart(); });
   }
 }
 

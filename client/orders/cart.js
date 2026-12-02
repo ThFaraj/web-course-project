@@ -67,12 +67,13 @@ async function loadCart() {
     <div class="row"><span style="font-weight:600">Estimated total</span><span class="num">${reqMoney(cart.total)}</span></div>
     <button type="button" class="btn btn-p" data-send>${sendText}</button>`;
 
-  box.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () =>
-    changeQuantity(button.dataset.product, Number(button.dataset.qty) + Number(button.dataset.step), button.dataset.step)));
+  box.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => {
+    changeQuantity(button.dataset.product, Number(button.dataset.qty) + Number(button.dataset.step), button.dataset.step);
+  }));
   box.querySelectorAll('[data-remove]').forEach((button, index) =>
-    button.addEventListener('click', () => removeItem(button.dataset.remove, index)));
+    button.addEventListener('click', () => { removeItem(button.dataset.remove, index); }));
   document.getElementById('empty-cart').addEventListener('click', emptyCart);
-  document.querySelectorAll('[data-send]').forEach((button) => button.addEventListener('click', submitOrder));
+  document.querySelectorAll('[data-send]').forEach((button) => button.addEventListener('click', () => { submitOrder(); }));
 }
 
 function rowHTML(item) {

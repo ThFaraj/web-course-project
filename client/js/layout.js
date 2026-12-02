@@ -43,14 +43,15 @@ function renderNavbar(user) {
 
   const logoutButton = document.getElementById('logout-button');
   if (logoutButton) {
-    logoutButton.addEventListener('click', async () => {
+    const logOut = async () => {
       try {
         await api.post('/api/auth/logout');
         location.href = '/';
       } catch (err) {
         toast(err.message || 'Could not log out', 'error');
       }
-    });
+    };
+    logoutButton.addEventListener('click', () => { logOut(); });
   }
 }
 
