@@ -4,22 +4,32 @@
 // If the server answers 4xx/5xx, the call throws an Error whose message is the server's "error" text.
 
 async function request(method, url, body) {
-  const options = { method, headers: {} };
-  if (body !== undefined) {
-    options.headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify(body);
+  const options = {
+    method,
+    headers: {},
+    credentials: 'same-origin',
+  };
+
+  if (body !== undefined && body !== null) {
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      options.body = body;
+    } else {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
   }
 
-  const response = await fetch(url, options); // the session cookie is sent automatically (same site)
-  if (response.status === 204) return null;   // 204 No Content (e.g. after DELETE)
+  const response = await fetch(url, options);
+  if (response.status === 204) return null; // 204 No Content (e.g. after DELETE)
 
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const error = new Error((data && data.error) || `Request failed (${response.status})`);
-    error.status = response.status;           // e.g. 400, 401, 403, 404, 409
-    error.code = data && data.code;           // e.g. "CART_OTHER_VITRINE"
+    error.status = response.status; // e.g. 400, 401, 403, 404, 409
+    error.code = data && data.code; // e.g. "CART_OTHER_VITRINE"
     throw error;
   }
+
   return data;
 }
 
