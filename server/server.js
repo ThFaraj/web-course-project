@@ -3,7 +3,8 @@
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
-const { db } = require('./db');
+const { connectDB } = require('./db');
+const User = require('./models/User');
 
 const app = express();
 
@@ -37,11 +38,18 @@ app.use('/api/orders', require('./routes/orders.routes'));       // Member 4
 app.use('/api', (req, res) => res.status(404).json({ error: `No API route for ${req.method} ${req.originalUrl}` }));
 app.use(require('./middleware/errors'));
 
-/* ---------- Start ---------- */
-if (db.prepare('SELECT COUNT(*) AS n FROM users').get().n === 0) {
-  require('./seed').seed(); // first run: fill the empty database with demo data
-  console.log('Demo data loaded (first run).');
+/* ---------- Start: connect to MongoDB first, then listen ---------- */
+async function start() {
+  await connectDB();
+  if ((await User.countDocuments()) === 0) {
+    await require('./seed').seed(); // first run on an empty database: load the demo data
+    console.log('Demo data loaded (first run).');
+  }
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => console.log(`Vitrine Platform is running at http://localhost:${PORT}`));
 }
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Vitrine Platform is running at http://localhost:${PORT}`));
+start().catch((err) => {
+  console.error('Could not start:', err.message);
+  process.exit(1);
+});

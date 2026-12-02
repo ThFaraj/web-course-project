@@ -23,18 +23,18 @@ function render() {
 
   document.getElementById('product').innerHTML = `
     <div class="detail">
-      <img class="detail-img" src="${imageSrc(p.image_url)}" alt="${escapeHtml(p.name)}" ${IMG_FALLBACK}>
+      <img class="detail-img" src="${imageSrc(p.image)}" alt="${escapeHtml(p.name)}" ${IMG_FALLBACK}>
       <div>
-        <a href="/shop/vitrine.html?id=${p.vitrine_id}">${escapeHtml(p.vitrine_name)}</a>
+        <a href="/shop/vitrine.html?id=${p.vitrineId}">${escapeHtml(p.vitrineName)}</a>
         <h1>${escapeHtml(p.name)}</h1>
         <p class="price">${money(p.price)}</p>
-        <p><span class="badge ${p.is_available ? 'available' : 'unavailable'}">${p.is_available ? 'available' : 'unavailable'}</span>
-           <span class="muted small">Category: ${escapeHtml(p.category_name)}</span></p>
+        <p><span class="badge ${p.availabilityStatus}">${p.availabilityStatus}</span>
+           <span class="muted small">Category: ${escapeHtml(p.categoryName)}</span></p>
         <p>${escapeHtml(p.description || 'No description yet.')}</p>
         ${isCustomer ? customerActionsHTML(p) : visitorNoteHTML()}
         <div class="contact-box">
           <h3>Questions? Contact the vitrine</h3>
-          <p class="small">${p.vitrine_phone ? `Phone: ${escapeHtml(p.vitrine_phone)}<br>` : ''}${p.vitrine_email ? `Email: ${escapeHtml(p.vitrine_email)}` : ''}</p>
+          <p class="small">${escapeHtml(p.vitrineContact || 'No contact information yet.')}</p>
         </div>
       </div>
     </div>`;
@@ -50,8 +50,8 @@ function customerActionsHTML(p) {
   return `
     <div class="buy-box">
       <label>Quantity <input id="quantity" type="number" min="1" step="1" value="1"></label>
-      <button type="button" class="btn" id="add-to-cart" ${p.is_available ? '' : 'disabled'}>Add to cart</button>
-      <button type="button" class="btn secondary" id="favorite">${p.is_favorite ? 'Remove from favorites' : 'Save to favorites'}</button>
+      <button type="button" class="btn" id="add-to-cart" ${p.availabilityStatus === 'available' ? '' : 'disabled'}>Add to cart</button>
+      <button type="button" class="btn secondary" id="favorite">${p.isFavorite ? 'Remove from favorites' : 'Save to favorites'}</button>
     </div>`;
 }
 
@@ -63,7 +63,7 @@ function visitorNoteHTML() {
 // Calls Member 4's API
 async function addToCart(quantity) {
   try {
-    await api.post('/api/cart/items', { product_id: product.id, quantity });
+    await api.post('/api/cart/items', { productId: product.id, quantity });
     toast('Added to your cart');
   } catch (err) {
     // 409 single-vitrine rule: offer to start a new cart with this product
@@ -77,16 +77,16 @@ async function addToCart(quantity) {
 
 async function toggleFavorite() {
   try {
-    if (product.is_favorite) {
+    if (product.isFavorite) {
       await api.del(`/api/favorites/${product.id}`);
-      product.is_favorite = 0;
+      product.isFavorite = 0;
       toast('Removed from favorites');
     } else {
-      await api.post('/api/favorites', { product_id: product.id });
-      product.is_favorite = 1;
+      await api.post('/api/favorites', { productId: product.id });
+      product.isFavorite = 1;
       toast('Saved to favorites');
     }
-    document.getElementById('favorite').textContent = product.is_favorite ? 'Remove from favorites' : 'Save to favorites';
+    document.getElementById('favorite').textContent = product.isFavorite ? 'Remove from favorites' : 'Save to favorites';
   } catch (err) {
     toast(err.message, 'error');
   }

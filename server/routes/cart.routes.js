@@ -1,130 +1,124 @@
 // Member 4: FR8 cart. Customers only.
 // Business rule: a cart holds products from ONE vitrine only.
-// carts.vitrine_id is the "lock": set by the first product, cleared when the cart becomes empty.
+// The cart's vitrine is the vitrine of the products already in it (an empty cart accepts any vitrine).
 const express = require('express');
-const { db, transaction } = require('../db');
+const { isId } = require('../db');
+const Cart = require('../models/Cart');
+const CartItem = require('../models/CartItem');
+const Product = require('../models/Product');
+const Vitrine = require('../models/Vitrine');
 const { requireRole } = require('../middleware/auth');
 const { isPositiveInt } = require('../utils/validate');
 
 const router = express.Router();
 router.use(requireRole('customer'));
 
-// The customer's cart (created the first time). An empty cart is always unlocked.
-function getMyCart(customerId) {
-  let cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
-  if (!cart) {
-    db.prepare('INSERT INTO carts (customer_id) VALUES (?)').run(customerId);
-    cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
-  }
-  const itemCount = db.prepare('SELECT COUNT(*) AS n FROM cart_items WHERE cart_id = ?').get(cart.id).n;
-  if (itemCount === 0 && cart.vitrine_id !== null) {
-    db.prepare('UPDATE carts SET vitrine_id = NULL WHERE id = ?').run(cart.id);
-    cart.vitrine_id = null;
-  }
-  return cart;
+// The customer's ACTIVE cart (created the first time it is needed)
+async function getActiveCart(userId) {
+  return (await Cart.findOne({ userId, status: 'active' })) || Cart.create({ userId });
+}
+
+// Which vitrine the cart belongs to right now (null = empty cart)
+async function cartVitrineId(cartId) {
+  const first = await CartItem.findOne({ cartId }).populate('productId', 'vitrineId');
+  return first && first.productId ? String(first.productId.vitrineId) : null;
 }
 
 // What the cart page shows: items, line totals and the estimated total
-function cartView(customerId) {
-  const cart = getMyCart(customerId);
-  const items = db.prepare(`
-    SELECT ci.product_id, ci.quantity, p.name, p.price, p.image_url, p.is_available,
-           ROUND(p.price * ci.quantity, 2) AS line_total
-    FROM cart_items ci
-    JOIN products p ON p.id = ci.product_id
-    WHERE ci.cart_id = ?
-    ORDER BY p.name`).all(cart.id);
-  const vitrine = cart.vitrine_id === null ? null
-    : db.prepare('SELECT id, name FROM vitrines WHERE id = ?').get(cart.vitrine_id);
-  const total = items.reduce((sum, item) => sum + item.line_total, 0);
+async function cartView(userId) {
+  const cart = await getActiveCart(userId);
+  const items = await CartItem.find({ cartId: cart._id }).populate('productId').sort({ createdAt: 1 });
+  const rows = items.filter((i) => i.productId).map((i) => ({
+    productId: i.productId.id,
+    name: i.productId.name,
+    image: i.productId.image,
+    availabilityStatus: i.productId.availabilityStatus,
+    unitPrice: i.unitPrice,
+    quantity: i.quantity,
+    lineTotal: Math.round(i.unitPrice * i.quantity * 100) / 100,
+  }));
+  const vitrineId = await cartVitrineId(cart._id);
+  const vitrine = vitrineId ? await Vitrine.findById(vitrineId) : null;
+  const total = rows.reduce((sum, r) => sum + r.lineTotal, 0);
 
   return {
     id: cart.id,
-    vitrine,
-    items,
-    item_count: items.reduce((sum, item) => sum + item.quantity, 0),
+    status: cart.status,
+    createdAt: cart.createdAt,
+    vitrine: vitrine ? { id: vitrine.id, name: vitrine.name } : null,
+    items: rows,
+    itemCount: rows.reduce((sum, r) => sum + r.quantity, 0),
     total: Math.round(total * 100) / 100,
   };
 }
 
 // GET /api/cart
-router.get('/', (req, res) => {
-  res.json(cartView(req.session.user.id));
+router.get('/', async (req, res) => {
+  res.json(await cartView(req.session.user.id));
 });
 
-// POST /api/cart/items   { product_id, quantity }   (adds to the quantity if already in the cart)
-router.post('/items', (req, res) => {
-  const productId = Number(req.body.product_id);
+// POST /api/cart/items   { productId, quantity }   (adds to the quantity if already in the cart)
+router.post('/items', async (req, res) => {
+  const { productId } = req.body;
   const quantity = req.body.quantity === undefined ? 1 : Number(req.body.quantity);
-  if (!productId) return res.status(400).json({ error: 'product_id is required' });
+  if (!productId) return res.status(400).json({ error: 'productId is required' });
   if (!isPositiveInt(quantity)) return res.status(400).json({ error: 'Quantity must be a whole number of 1 or more' });
 
-  const product = db.prepare(`
-    SELECT p.id, p.vitrine_id, p.is_available, v.status AS vitrine_status
-    FROM products p JOIN vitrines v ON v.id = p.vitrine_id
-    WHERE p.id = ?`).get(productId);
+  const product = isId(productId) && await Product.findById(productId);
   if (!product) return res.status(404).json({ error: 'Product not found' });
-  if (!product.is_available || product.vitrine_status !== 'active') {
+  const vitrine = await Vitrine.findById(product.vitrineId);
+  if (product.availabilityStatus !== 'available' || !vitrine || vitrine.status !== 'active') {
     return res.status(409).json({ error: 'This product is not available right now' });
   }
 
-  const cart = getMyCart(req.session.user.id);
+  const cart = await getActiveCart(req.session.user.id);
 
   // THE SINGLE-VITRINE RULE
-  if (cart.vitrine_id !== null && cart.vitrine_id !== product.vitrine_id) {
+  const currentVitrine = await cartVitrineId(cart._id);
+  if (currentVitrine && currentVitrine !== String(product.vitrineId)) {
     return res.status(409).json({
       error: 'Your cart already has products from another vitrine. Submit or empty your cart first.',
       code: 'CART_OTHER_VITRINE',
     });
   }
 
-  transaction(() => {
-    if (cart.vitrine_id === null) {
-      db.prepare('UPDATE carts SET vitrine_id = ? WHERE id = ?').run(product.vitrine_id, cart.id); // lock the cart
-    }
-    const item = db.prepare('SELECT quantity FROM cart_items WHERE cart_id = ? AND product_id = ?').get(cart.id, productId);
-    if (item) {
-      db.prepare('UPDATE cart_items SET quantity = ? WHERE cart_id = ? AND product_id = ?')
-        .run(item.quantity + quantity, cart.id, productId);
-    } else {
-      db.prepare('INSERT INTO cart_items (cart_id, product_id, quantity) VALUES (?, ?, ?)').run(cart.id, productId, quantity);
-    }
-  });
-
-  res.status(201).json(cartView(req.session.user.id));
+  const item = await CartItem.findOne({ cartId: cart._id, productId: product._id });
+  if (item) {
+    item.quantity += quantity;
+    await item.save();
+  } else {
+    await CartItem.create({ cartId: cart._id, productId: product._id, quantity, unitPrice: product.price });
+  }
+  res.status(201).json(await cartView(req.session.user.id));
 });
 
 // PATCH /api/cart/items/:productId   { quantity }
-router.patch('/items/:productId', (req, res) => {
+router.patch('/items/:productId', async (req, res) => {
   const quantity = Number(req.body.quantity);
   if (!isPositiveInt(quantity)) return res.status(400).json({ error: 'Quantity must be a whole number of 1 or more' });
 
-  const cart = getMyCart(req.session.user.id);
-  const result = db.prepare('UPDATE cart_items SET quantity = ? WHERE cart_id = ? AND product_id = ?')
-    .run(quantity, cart.id, Number(req.params.productId));
-  if (result.changes === 0) return res.status(404).json({ error: 'This product is not in your cart' });
+  const cart = await getActiveCart(req.session.user.id);
+  const item = isId(req.params.productId) && await CartItem.findOne({ cartId: cart._id, productId: req.params.productId });
+  if (!item) return res.status(404).json({ error: 'This product is not in your cart' });
 
-  res.json(cartView(req.session.user.id));
+  item.quantity = quantity;
+  await item.save();
+  res.json(await cartView(req.session.user.id));
 });
 
 // DELETE /api/cart/items/:productId
-router.delete('/items/:productId', (req, res) => {
-  const cart = getMyCart(req.session.user.id);
-  const result = db.prepare('DELETE FROM cart_items WHERE cart_id = ? AND product_id = ?')
-    .run(cart.id, Number(req.params.productId));
-  if (result.changes === 0) return res.status(404).json({ error: 'This product is not in your cart' });
-
-  getMyCart(req.session.user.id); // unlocks the cart if it is now empty
+router.delete('/items/:productId', async (req, res) => {
+  const cart = await getActiveCart(req.session.user.id);
+  const result = isId(req.params.productId)
+    && await CartItem.deleteOne({ cartId: cart._id, productId: req.params.productId });
+  if (!result || result.deletedCount === 0) return res.status(404).json({ error: 'This product is not in your cart' });
   res.status(204).end();
 });
 
 // DELETE /api/cart   (empty the whole cart)
-router.delete('/', (req, res) => {
-  const cart = getMyCart(req.session.user.id);
-  transaction(() => {
-    db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
-    db.prepare('UPDATE carts SET vitrine_id = NULL WHERE id = ?').run(cart.id);
-  });
+router.delete('/', async (req, res) => {
+  const cart = await getActiveCart(req.session.user.id);
+  await CartItem.deleteMany({ cartId: cart._id });
   res.status(204).end();
 });
 

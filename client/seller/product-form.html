@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product – Vitrine</title>
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/seller/seller.css">
+</head>
+<body>
+  <!-- Member 2: screen 25, add or edit one product/service (FR4).
+       product-form.html        -> add a new product (POST)
+       product-form.html?id=5   -> edit product 5   (GET, then PUT) -->
+  <div class="r-side seller-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <aside id="sidebar" class="side" aria-label="Seller navigation"></aside>
+    <main id="main" class="r-main seller-main">
+      <nav aria-label="Breadcrumb" class="crumbs muted"><a href="/seller/products.html">Products</a> / <span id="crumb">Add product</span></nav>
+      <div class="page-head"><div><h1 class="page-title" id="title">Add product</h1></div></div>
+
+      <form id="product-form" class="r-split" style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start" novalidate>
+        <section class="r-pad card" style="padding:28px;display:flex;flex-direction:column;gap:20px">
+          <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="80" required></div>
+          <div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="4" maxlength="500"></textarea></div>
+          <div class="r-g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+            <div class="field"><label for="categoryId">Category</label><select id="categoryId" name="categoryId"></select></div>
+            <div class="field"><label for="price">Price (SAR)</label><input id="price" name="price" type="number" inputmode="decimal" min="0" step="0.01"></div>
+          </div>
+          <fieldset id="availability"><legend>Availability</legend>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <label class="radio"><input type="radio" name="availabilityStatus" value="available" checked>
+                <span style="display:flex;flex-direction:column"><span style="font-weight:600">Available</span>
+                <span class="hint">Customers can add it to a cart.</span></span></label>
+              <label class="radio"><input type="radio" name="availabilityStatus" value="unavailable">
+                <span style="display:flex;flex-direction:column"><span style="font-weight:600">Unavailable</span>
+                <span class="hint">Still shown, but can’t be added.</span></span></label>
+            </div>
+          </fieldset>
+          <p class="form-error" id="form-error" role="alert"></p>
+          <div class="r-wrap" style="display:flex;gap:12px;align-items:center;border-top:1px solid #F0F1F2;padding-top:20px">
+            <button class="btn btn-p" type="submit" id="save">Add product</button>
+            <a class="btn" href="/seller/products.html">Cancel</a>
+            <button class="btn btn-ghost" type="button" id="delete" style="margin-left:auto;color:#5F6368" hidden>Delete product</button>
+          </div>
+        </section>
+        <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+          <span class="lbl">Image</span>
+          <img id="image-preview" src="/img/placeholder.svg" alt="Product image preview" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px">
+          <label class="field" style="gap:6px"><span class="hint">Image URL</span>
+            <input class="in" id="image" name="image" placeholder="https://images.unsplash.com/photo-... or /img/products/beans.svg"></label>
+          <span class="hint">One image per product. Paste a photo link, for example from Unsplash (free photos).</span>
+        </section>
+      </form>
+    </main>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/seller/seller-layout.js"></script>
+  <script src="/seller/product-form.js"></script>
+</body>
+</html>

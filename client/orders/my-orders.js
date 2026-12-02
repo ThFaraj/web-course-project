@@ -3,10 +3,10 @@ async function main() {
   const user = await initPage('customer');
   if (!user) return;
 
-  const newId = Number(getParam('new')); // set by the cart page right after submitting
+  const newId = getParam('new'); // set by the cart page right after submitting
   if (newId) {
     document.getElementById('notice').innerHTML =
-      `<div class="notice">Order #${newId} submitted. It stays pending until the seller accepts it.</div>`;
+      `<div class="notice">Order #${shortId(newId)} submitted. It stays pending until the seller accepts it.</div>`;
   }
 
   const orders = await api.get('/api/orders/my');

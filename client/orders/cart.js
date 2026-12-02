@@ -50,15 +50,15 @@ function rowHTML(item) {
   return `
     <tr>
       <td><div class="row nowrap">
-        <img class="thumb" src="${imageSrc(item.image_url)}" alt="" ${IMG_FALLBACK}>
-        <span><a href="/shop/product.html?id=${item.product_id}">${escapeHtml(item.name)}</a>
-        ${item.is_available ? '' : '<br><span class="badge unavailable">unavailable</span>'}</span>
+        <img class="thumb" src="${imageSrc(item.image)}" alt="" ${IMG_FALLBACK}>
+        <span><a href="/shop/product.html?id=${item.productId}">${escapeHtml(item.name)}</a>
+        ${item.availabilityStatus === 'available' ? '' : '<br><span class="badge unavailable">unavailable</span>'}</span>
       </div></td>
-      <td class="num">${money(item.price)}</td>
-      <td><input class="qty" type="number" min="1" step="1" value="${item.quantity}" data-qty="${item.product_id}"
+      <td class="num">${money(item.unitPrice)}</td>
+      <td><input class="qty" type="number" min="1" step="1" value="${item.quantity}" data-qty="${item.productId}"
                  aria-label="Quantity of ${escapeHtml(item.name)}"></td>
-      <td class="num">${money(item.line_total)}</td>
-      <td class="actions-cell"><button type="button" class="btn small danger" data-remove="${item.product_id}">Remove</button></td>
+      <td class="num">${money(item.lineTotal)}</td>
+      <td class="actions-cell"><button type="button" class="btn small danger" data-remove="${item.productId}">Remove</button></td>
     </tr>`;
 }
 

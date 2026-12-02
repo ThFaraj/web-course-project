@@ -3,46 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My vitrine – Vitrine</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <title>Vitrine settings – Vitrine</title>
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/seller/seller.css">
 </head>
 <body>
-  <!-- Member 2: create / edit my vitrine (FR2) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
-    <div class="page-head">
-      <div>
-        <h1>My vitrine</h1>
-        <p class="muted" id="subtitle">Name, logo and contact details that customers see.</p>
+  <!-- Member 2: screen 27, vitrine settings (FR2) -->
+  <div class="r-side seller-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <aside id="sidebar" class="side" aria-label="Seller navigation"></aside>
+    <main id="main" class="r-main seller-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Vitrine settings</h1>
+          <p class="muted">What customers see on your vitrine page</p>
+        </div>
+        <a class="btn" id="view-link" href="/">View my vitrine</a>
       </div>
-    </div>
-    <div class="split">
-      <form id="vitrine-form" class="panel form">
-        <label>Vitrine name <input name="name" required maxlength="60"></label>
-        <label>Description <textarea name="description" maxlength="300"></textarea></label>
-        <label>Logo image URL
-          <input name="logo_url" placeholder="/img/vitrines/qahwa.svg or https://...">
-          <span class="hint">A link to a square image.</span>
-        </label>
-        <label>Contact phone <input name="contact_phone" type="tel" maxlength="20"></label>
-        <label>Contact email <input name="contact_email" type="email"></label>
-        <label>Status
-          <select name="status">
-            <option value="active">Active: customers can see it</option>
-            <option value="inactive">Inactive: hidden from customers</option>
-          </select>
-        </label>
+
+      <form id="vitrine-form" class="r-pad card" style="padding:28px;display:flex;flex-direction:column;gap:20px;max-width:760px" novalidate>
+        <fieldset id="status-cards"><legend>Status</legend>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <label class="radio"><input type="radio" name="status" value="active">
+              <span style="display:flex;flex-direction:column"><span style="font-weight:600">Active</span>
+              <span class="hint">Customers can find you and send requests.</span></span></label>
+            <label class="radio"><input type="radio" name="status" value="inactive">
+              <span style="display:flex;flex-direction:column"><span style="font-weight:600">Inactive</span>
+              <span class="hint">Hidden from customers. Open requests stay.</span></span></label>
+          </div>
+        </fieldset>
+        <div class="field"><label for="name">Vitrine name</label><input id="name" name="name" maxlength="60" required></div>
+        <div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="3" maxlength="200"></textarea></div>
+        <div class="field"><span class="lbl" id="logo-label">Logo</span>
+          <div class="drop" role="group" aria-labelledby="logo-label">
+            <img id="logo-preview" class="vlogo preview" alt="Logo preview" src="/img/placeholder.svg">
+            <div class="fields">
+              <input class="in" id="logo" name="logo" placeholder="/img/vitrines/qahwa.svg or https://..." aria-label="Logo image URL">
+              <span class="hint">Paste a link to a square image.</span>
+            </div>
+          </div></div>
+        <fieldset style="border-top:1px solid #F0F1F2;padding-top:20px;display:flex;flex-direction:column;gap:16px">
+          <legend style="font-weight:700">Contact information</legend>
+          <div class="field"><label for="contactInfo">Phone, email or both</label>
+            <input id="contactInfo" name="contactInfo" maxlength="200" placeholder="050 000 0000, orders@example.com">
+            <span class="hint">Customers use this to ask questions and arrange pickup.</span></div>
+        </fieldset>
         <p class="form-error" id="form-error" role="alert"></p>
-        <button class="btn" type="submit" id="save-button">Create vitrine</button>
+        <div class="r-wrap" style="display:flex;gap:12px;border-top:1px solid #F0F1F2;padding-top:20px">
+          <button class="btn btn-p" type="submit">Save changes</button>
+          <button class="btn" type="button" id="discard">Discard changes</button>
+        </div>
       </form>
-      <aside>
-        <h2>How customers see it</h2>
-        <div id="preview"></div>
-      </aside>
-    </div>
-  </main>
+    </main>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
+  <script src="/seller/seller-layout.js"></script>
   <script src="/seller/vitrine.js"></script>
 </body>
 </html>

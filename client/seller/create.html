@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your vitrine – Vitrine</title>
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/seller/seller.css">
+</head>
+<body>
+  <!-- Member 2: screen 20, create your vitrine (FR2) -->
+  <div class="r-side seller-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <aside id="sidebar" class="side" aria-label="Seller navigation"></aside>
+    <main id="main" class="r-main seller-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Create your vitrine</h1>
+          <p class="muted">Customers see this before your products. You can change it later in Vitrine settings.</p>
+        </div>
+      </div>
+
+      <form id="vitrine-form" class="r-pad card" style="padding:28px;display:flex;flex-direction:column;gap:20px;max-width:760px" novalidate>
+        <div class="field"><label for="name">Vitrine name</label><input id="name" name="name" maxlength="60" required></div>
+        <div class="field"><label for="description">Description</label>
+          <textarea id="description" name="description" rows="3" maxlength="200"></textarea>
+          <span class="hint">Say what you sell and how fast. Up to 200 characters.</span></div>
+        <div class="field"><span class="lbl" id="logo-label">Logo</span>
+          <div class="drop" role="group" aria-labelledby="logo-label">
+            <img id="logo-preview" class="vlogo preview" alt="Logo preview" src="/img/placeholder.svg">
+            <div class="fields">
+              <input class="in" id="logo" name="logo" placeholder="/img/vitrines/qahwa.svg or https://..." aria-label="Logo image URL">
+              <span class="hint">Paste a link to a square image.</span>
+            </div>
+          </div></div>
+        <fieldset style="border-top:1px solid #F0F1F2;padding-top:20px;display:flex;flex-direction:column;gap:16px">
+          <legend style="font-weight:700">Contact information</legend>
+          <div class="field"><label for="contactInfo">Phone, email or both</label>
+            <input id="contactInfo" name="contactInfo" maxlength="200" placeholder="050 000 0000, orders@example.com">
+            <span class="hint">Customers use this to ask questions and arrange pickup.</span></div>
+        </fieldset>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <div class="r-wrap" style="display:flex;gap:12px;align-items:center;border-top:1px solid #F0F1F2;padding-top:20px">
+          <button class="btn btn-p" type="submit">Create vitrine</button>
+          <span class="hint">Your vitrine starts as Active. Next, add a category and a product.</span>
+        </div>
+      </form>
+    </main>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/seller/seller-layout.js"></script>
+  <script src="/seller/create.js"></script>
+</body>
+</html>

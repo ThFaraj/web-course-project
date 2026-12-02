@@ -1,6 +1,6 @@
 // Member 1: the ONE way the frontend talks to the backend.
 //   const products = await api.get('/api/products?q=coffee');
-//   await api.post('/api/cart/items', { product_id: 3, quantity: 1 });
+//   await api.post('/api/cart/items', { productId: 3, quantity: 1 });
 // If the server answers 4xx/5xx, the call throws an Error whose message is the server's "error" text.
 
 async function request(method, url, body) {

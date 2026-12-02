@@ -1,104 +1,121 @@
 // Member 3: FR5 browse, FR6 search and filter, FR7 product details.
-// Public routes (no login needed). Only ACTIVE vitrines are visible to the public.
+// Public routes (no login needed). Only ACTIVE vitrines (and their products) are visible to the public.
 const express = require('express');
-const { db } = require('../db');
+const { isId } = require('../db');
+const Vitrine = require('../models/Vitrine');
+const Category = require('../models/Category');
+const Product = require('../models/Product');
+const Favorite = require('../models/Favorite');
 
 const router = express.Router();
 
-// GET /api/vitrines
-router.get('/vitrines', (req, res) => {
-  res.json(db.prepare(`
-    SELECT v.id, v.name, v.description, v.logo_url,
-           (SELECT COUNT(*) FROM products p WHERE p.vitrine_id = v.id) AS product_count
-    FROM vitrines v
-    WHERE v.status = 'active'
-    ORDER BY v.name`).all());
+// Typed text is searched as plain text, never as a pattern (".*" in the box finds ".*", not everything)
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Adds categoryName and vitrineName to a list of products (2 small queries instead of one per product)
+async function withNames(products) {
+  const categories = await Category.find({ _id: { $in: products.map((p) => p.categoryId) } });
+  const vitrines = await Vitrine.find({ _id: { $in: products.map((p) => p.vitrineId) } });
+  const categoryName = Object.fromEntries(categories.map((c) => [c.id, c.name]));
+  const vitrineName = Object.fromEntries(vitrines.map((v) => [v.id, v.name]));
+  return products.map((p) => ({
+    ...p.toJSON(),
+    categoryName: categoryName[String(p.categoryId)] || '',
+    vitrineName: vitrineName[String(p.vitrineId)] || '',
+  }));
+}
+
+// GET /api/vitrines   ->  active vitrines with their productCount
+router.get('/vitrines', async (req, res) => {
+  const vitrines = await Vitrine.find({ status: 'active' }).sort({ name: 1 });
+  res.json(await Promise.all(vitrines.map(async (v) => ({
+    ...v.toJSON(),
+    productCount: await Product.countDocuments({ vitrineId: v._id }),
+  }))));
 });
 
-// GET /api/vitrines/:id   ->  the vitrine + its categories
-router.get('/vitrines/:id', (req, res) => {
-  const vitrine = db.prepare(`
-    SELECT id, name, description, logo_url, contact_phone, contact_email, status
-    FROM vitrines
-    WHERE id = ? AND status = 'active'`).get(Number(req.params.id));
+// GET /api/vitrines/:id   ->  one active vitrine + its categories
+router.get('/vitrines/:id', async (req, res) => {
+  const vitrine = isId(req.params.id) && await Vitrine.findOne({ _id: req.params.id, status: 'active' });
   if (!vitrine) return res.status(404).json({ error: 'Vitrine not found' });
 
-  vitrine.categories = db.prepare(`
-    SELECT c.id, c.name, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count
-    FROM categories c
-    WHERE c.vitrine_id = ?
-    ORDER BY c.name`).all(vitrine.id);
-  res.json(vitrine);
+  const categories = await Category.find({ vitrineId: vitrine._id }).sort({ name: 1 });
+  res.json({
+    ...vitrine.toJSON(),
+    categories: await Promise.all(categories.map(async (c) => ({
+      ...c.toJSON(),
+      productCount: await Product.countDocuments({ categoryId: c._id }),
+    }))),
+  });
 });
 
-// GET /api/categories?vitrine_id=1   (fills the category filter on the search page)
-router.get('/categories', (req, res) => {
-  let sql = `
-    SELECT c.id, c.name, c.vitrine_id, v.name AS vitrine_name
-    FROM categories c
-    JOIN vitrines v ON v.id = c.vitrine_id
-    WHERE v.status = 'active'`;
-  const params = [];
-  if (req.query.vitrine_id) {
-    sql += ' AND c.vitrine_id = ?';
-    params.push(Number(req.query.vitrine_id));
+// GET /api/categories?vitrineId=...   (fills the category filter on the search page)
+router.get('/categories', async (req, res) => {
+  const vitrines = await Vitrine.find({ status: 'active' });
+  const vitrineName = Object.fromEntries(vitrines.map((v) => [v.id, v.name]));
+  const filter = { vitrineId: { $in: vitrines.map((v) => v._id) } };
+  if (req.query.vitrineId) {
+    if (!isId(req.query.vitrineId)) return res.status(400).json({ error: 'vitrineId is not valid' });
+    filter.vitrineId = req.query.vitrineId;
   }
-  res.json(db.prepare(sql + ' ORDER BY v.name, c.name').all(...params));
+  const categories = await Category.find(filter).sort({ name: 1 });
+  res.json(categories
+    .filter((c) => vitrineName[String(c.vitrineId)])
+    .map((c) => ({ ...c.toJSON(), vitrineName: vitrineName[String(c.vitrineId)] })));
 });
 
-// GET /api/products?q=&vitrine_id=&category_id=&min_price=&max_price=&available=1
-router.get('/products', (req, res) => {
-  const { q, vitrine_id, category_id, min_price, max_price, available } = req.query;
+// GET /api/products?q=&vitrineId=&categoryId=&minPrice=&maxPrice=&availability=available
+router.get('/products', async (req, res) => {
+  const { q, vitrineId, categoryId, minPrice, maxPrice, availability } = req.query;
 
   // 1) validate the filters
-  for (const [name, value] of Object.entries({ vitrine_id, category_id, min_price, max_price })) {
+  for (const [name, value] of Object.entries({ vitrineId, categoryId })) {
+    if (value && !isId(value)) return res.status(400).json({ error: `${name} is not valid` });
+  }
+  for (const [name, value] of Object.entries({ minPrice, maxPrice })) {
     if (value !== undefined && value !== '' && Number.isNaN(Number(value))) {
       return res.status(400).json({ error: `${name} must be a number` });
     }
   }
-  if (min_price && max_price && Number(min_price) > Number(max_price)) {
-    return res.status(400).json({ error: 'min_price cannot be higher than max_price' });
+  if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+    return res.status(400).json({ error: 'minPrice cannot be higher than maxPrice' });
+  }
+  if (availability && !['available', 'unavailable'].includes(availability)) {
+    return res.status(400).json({ error: 'availability must be available or unavailable' });
   }
 
-  // 2) build the query: every value goes into a "?" placeholder, never into the SQL text (no SQL injection)
-  let sql = `
-    SELECT p.*, c.name AS category_name, v.name AS vitrine_name
-    FROM products p
-    JOIN categories c ON c.id = p.category_id
-    JOIN vitrines v   ON v.id = p.vitrine_id
-    WHERE v.status = 'active'`;
-  const params = [];
-
+  // 2) build ONE filter object: each filter that has a value adds one condition
+  const activeIds = await Vitrine.find({ status: 'active' }).distinct('_id');
+  const filter = { vitrineId: { $in: activeIds } };
   if (q) {
-    sql += ' AND (p.name LIKE ? OR p.description LIKE ?)';
-    params.push(`%${q}%`, `%${q}%`);
+    const text = new RegExp(escapeRegex(String(q)), 'i');
+    filter.$or = [{ name: text }, { description: text }];
   }
-  if (vitrine_id) { sql += ' AND p.vitrine_id = ?'; params.push(Number(vitrine_id)); }
-  if (category_id) { sql += ' AND p.category_id = ?'; params.push(Number(category_id)); }
-  if (min_price) { sql += ' AND p.price >= ?'; params.push(Number(min_price)); }
-  if (max_price) { sql += ' AND p.price <= ?'; params.push(Number(max_price)); }
-  if (available === '1') sql += ' AND p.is_available = 1';
-  if (available === '0') sql += ' AND p.is_available = 0';
+  if (vitrineId) filter.vitrineId = { $in: activeIds.filter((id) => String(id) === vitrineId) };
+  if (categoryId) filter.categoryId = categoryId;
+  if (minPrice || maxPrice) {
+    filter.price = {};
+    if (minPrice) filter.price.$gte = Number(minPrice);
+    if (maxPrice) filter.price.$lte = Number(maxPrice);
+  }
+  if (availability) filter.availabilityStatus = availability;
 
-  res.json(db.prepare(sql + ' ORDER BY p.created_at DESC, p.id DESC').all(...params));
+  const products = await Product.find(filter).sort({ createdAt: -1 });
+  res.json(await withNames(products));
 });
 
-// GET /api/products/:id   ->  product details (+ is_favorite for a logged-in customer)
-router.get('/products/:id', (req, res) => {
-  const product = db.prepare(`
-    SELECT p.*, c.name AS category_name, v.name AS vitrine_name,
-           v.contact_phone AS vitrine_phone, v.contact_email AS vitrine_email
-    FROM products p
-    JOIN categories c ON c.id = p.category_id
-    JOIN vitrines v   ON v.id = p.vitrine_id
-    WHERE p.id = ? AND v.status = 'active'`).get(Number(req.params.id));
-  if (!product) return res.status(404).json({ error: 'Product not found' });
+// GET /api/products/:id   ->  details + the vitrine's contact + isFavorite (for a logged-in customer)
+router.get('/products/:id', async (req, res) => {
+  const product = isId(req.params.id) && await Product.findById(req.params.id);
+  const vitrine = product && await Vitrine.findOne({ _id: product.vitrineId, status: 'active' });
+  if (!product || !vitrine) return res.status(404).json({ error: 'Product not found' });
 
+  const [details] = await withNames([product]);
   const user = req.session.user;
-  const saved = user && user.role === 'customer'
-    && db.prepare('SELECT 1 FROM favorites WHERE user_id = ? AND product_id = ?').get(user.id, product.id);
-  product.is_favorite = saved ? 1 : 0;
-  res.json(product);
+  details.vitrineContact = vitrine.contactInfo || '';
+  details.isFavorite = Boolean(user && user.role === 'customer'
+    && await Favorite.exists({ userId: user.id, productId: product._id }));
+  res.json(details);
 });
 
 module.exports = router;

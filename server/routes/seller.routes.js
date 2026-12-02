@@ -1,212 +1,248 @@
 // Member 2: FR2 my vitrine, FR3 categories, FR4 products, FR10 seller dashboard.
-// Every route is seller-only, and every query is filtered by the seller's OWN vitrine (req.vitrine.id).
+// Every route is seller-only, and every query is filtered by the seller's OWN vitrine (req.vitrine._id).
 // A product or category that belongs to another vitrine is simply "not found" (404).
 const express = require('express');
-const { db } = require('../db');
+const { isId } = require('../db');
+const Vitrine = require('../models/Vitrine');
+const Category = require('../models/Category');
+const Product = require('../models/Product');
+const Favorite = require('../models/Favorite');
+const CartItem = require('../models/CartItem');
+const Order = require('../models/Order');
+const OrderItem = require('../models/OrderItem');
 const { requireRole, loadMyVitrine } = require('../middleware/auth');
-const { missingFields, isEmail, isPrice, clean } = require('../utils/validate');
+const { missingFields, isPrice, clean } = require('../utils/validate');
 
 const router = express.Router();
 router.use(requireRole('seller'));
 
+const CASE_INSENSITIVE = { locale: 'en', strength: 2 }; // "Cakes" and "cakes" count as the same name
+
 /* ===================== FR2: My vitrine ===================== */
+
+function vitrineFields(body) {
+  return {
+    name: clean(body.name),
+    description: clean(body.description),
+    logo: clean(body.logo),
+    contactInfo: clean(body.contactInfo),
+    status: body.status || 'active',
+  };
+}
 
 function vitrineError(body) {
   if (!clean(body.name)) return 'Vitrine name is required';
-  if (body.contact_email && !isEmail(body.contact_email)) return 'Contact email is not valid';
   if (body.status && !['active', 'inactive'].includes(body.status)) return 'Status must be active or inactive';
   return null;
 }
 
-// GET /api/seller/vitrine
-router.get('/vitrine', loadMyVitrine, (req, res) => {
-  res.json(req.vitrine);
+// GET /api/seller/vitrine   (+ pendingOrders: the number shown next to "Requests" in the sidebar)
+router.get('/vitrine', loadMyVitrine, async (req, res) => {
+  const pendingOrders = await Order.countDocuments({ vitrineId: req.vitrine._id, status: 'pending' });
+  res.json({ ...req.vitrine.toJSON(), pendingOrders });
 });
 
-// POST /api/seller/vitrine   { name, description, logo_url, contact_phone, contact_email, status }
-router.post('/vitrine', (req, res) => {
+// POST /api/seller/vitrine   { name, description, logo, contactInfo, status }
+router.post('/vitrine', async (req, res) => {
   const error = vitrineError(req.body);
   if (error) return res.status(400).json({ error });
 
-  const existing = db.prepare('SELECT id FROM vitrines WHERE seller_id = ?').get(req.session.user.id);
-  if (existing) return res.status(409).json({ error: 'You already have a vitrine' });
-
-  const b = req.body;
-  const result = db.prepare(`
-    INSERT INTO vitrines (seller_id, name, description, logo_url, contact_phone, contact_email, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .run(req.session.user.id, clean(b.name), clean(b.description), clean(b.logo_url),
-      clean(b.contact_phone), clean(b.contact_email), b.status || 'active');
-
-  res.status(201).json(db.prepare('SELECT * FROM vitrines WHERE id = ?').get(result.lastInsertRowid));
+  // The ER allows a seller many vitrines; the app keeps it to ONE per seller
+  if (await Vitrine.exists({ sellerId: req.session.user.id })) {
+    return res.status(409).json({ error: 'You already have a vitrine' });
+  }
+  const vitrine = await Vitrine.create({ sellerId: req.session.user.id, ...vitrineFields(req.body) });
+  res.status(201).json(vitrine);
 });
 
 // PUT /api/seller/vitrine   (full update: send every field)
-router.put('/vitrine', loadMyVitrine, (req, res) => {
+router.put('/vitrine', loadMyVitrine, async (req, res) => {
   const error = vitrineError(req.body);
   if (error) return res.status(400).json({ error });
-
-  const b = req.body;
-  db.prepare(`
-    UPDATE vitrines SET name = ?, description = ?, logo_url = ?, contact_phone = ?, contact_email = ?, status = ?
-    WHERE id = ?`)
-    .run(clean(b.name), clean(b.description), clean(b.logo_url),
-      clean(b.contact_phone), clean(b.contact_email), b.status || 'active', req.vitrine.id);
-
-  res.json(db.prepare('SELECT * FROM vitrines WHERE id = ?').get(req.vitrine.id));
+  req.vitrine.set(vitrineFields(req.body));
+  await req.vitrine.save(); // save() runs the schema rules (maxlength, enum ...)
+  res.json(req.vitrine);
 });
 
 /* ===================== FR3: Categories ===================== */
 
-// GET /api/seller/categories
-router.get('/categories', loadMyVitrine, (req, res) => {
-  res.json(db.prepare(`
-    SELECT c.id, c.vitrine_id, c.name,
-           (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count
-    FROM categories c
-    WHERE c.vitrine_id = ?
-    ORDER BY c.name`).all(req.vitrine.id));
+// GET /api/seller/categories   ->  [{ id, vitrineId, name, description, productCount }]
+router.get('/categories', loadMyVitrine, async (req, res) => {
+  const categories = await Category.find({ vitrineId: req.vitrine._id }).collation(CASE_INSENSITIVE).sort({ name: 1 });
+  const counts = await Product.aggregate([
+    { $match: { vitrineId: req.vitrine._id } },
+    { $group: { _id: '$categoryId', n: { $sum: 1 } } },
+  ]);
+  const countOf = Object.fromEntries(counts.map((c) => [String(c._id), c.n]));
+  res.json(categories.map((c) => ({ ...c.toJSON(), productCount: countOf[c.id] || 0 })));
 });
 
-// POST /api/seller/categories   { name }
-router.post('/categories', loadMyVitrine, (req, res) => {
+// POST /api/seller/categories   { name, description }
+router.post('/categories', loadMyVitrine, async (req, res) => {
   const name = clean(req.body.name);
   if (!name) return res.status(400).json({ error: 'Category name is required' });
 
-  const duplicate = db.prepare('SELECT id FROM categories WHERE vitrine_id = ? AND name = ?').get(req.vitrine.id, name);
+  const duplicate = await Category.findOne({ vitrineId: req.vitrine._id, name }).collation(CASE_INSENSITIVE);
   if (duplicate) return res.status(409).json({ error: 'You already have a category with this name' });
 
-  const result = db.prepare('INSERT INTO categories (vitrine_id, name) VALUES (?, ?)').run(req.vitrine.id, name);
-  res.status(201).json({ id: Number(result.lastInsertRowid), vitrine_id: req.vitrine.id, name, product_count: 0 });
+  const category = await Category.create({ vitrineId: req.vitrine._id, name, description: clean(req.body.description) });
+  res.status(201).json({ ...category.toJSON(), productCount: 0 });
 });
 
-// PUT /api/seller/categories/:id   { name }
-router.put('/categories/:id', loadMyVitrine, (req, res) => {
+// PUT /api/seller/categories/:id   { name, description }
+router.put('/categories/:id', loadMyVitrine, async (req, res) => {
   const name = clean(req.body.name);
   if (!name) return res.status(400).json({ error: 'Category name is required' });
 
-  const category = db.prepare('SELECT * FROM categories WHERE id = ? AND vitrine_id = ?').get(Number(req.params.id), req.vitrine.id);
+  const category = isId(req.params.id) && await Category.findOne({ _id: req.params.id, vitrineId: req.vitrine._id });
   if (!category) return res.status(404).json({ error: 'Category not found' });
 
-  const duplicate = db.prepare('SELECT id FROM categories WHERE vitrine_id = ? AND name = ? AND id <> ?')
-    .get(req.vitrine.id, name, category.id);
+  const duplicate = await Category.findOne({ vitrineId: req.vitrine._id, name, _id: { $ne: category._id } }).collation(CASE_INSENSITIVE);
   if (duplicate) return res.status(409).json({ error: 'You already have a category with this name' });
 
-  db.prepare('UPDATE categories SET name = ? WHERE id = ?').run(name, category.id);
-  res.json({ ...category, name });
+  category.set({ name, description: clean(req.body.description) });
+  await category.save();
+  res.json(category);
 });
 
 // DELETE /api/seller/categories/:id
-router.delete('/categories/:id', loadMyVitrine, (req, res) => {
-  const category = db.prepare('SELECT * FROM categories WHERE id = ? AND vitrine_id = ?').get(Number(req.params.id), req.vitrine.id);
+router.delete('/categories/:id', loadMyVitrine, async (req, res) => {
+  const category = isId(req.params.id) && await Category.findOne({ _id: req.params.id, vitrineId: req.vitrine._id });
   if (!category) return res.status(404).json({ error: 'Category not found' });
 
-  const used = db.prepare('SELECT COUNT(*) AS n FROM products WHERE category_id = ?').get(category.id).n;
+  const used = await Product.countDocuments({ categoryId: category._id });
   if (used > 0) {
     return res.status(409).json({ error: `This category still has ${used} product(s). Move or delete them first.` });
   }
-  db.prepare('DELETE FROM categories WHERE id = ?').run(category.id);
+  await category.deleteOne();
   res.status(204).end();
 });
 
 /* ===================== FR4: Products / services ===================== */
 
-function productError(body, vitrineId) {
-  const missing = missingFields(body, ['name', 'price', 'category_id']);
+async function productError(body, vitrineId) {
+  const missing = missingFields(body, ['name', 'price', 'categoryId']);
   if (missing.length) return `Missing fields: ${missing.join(', ')}`;
   if (!isPrice(body.price)) return 'Price must be a number of 0 or more';
-  const category = db.prepare('SELECT id FROM categories WHERE id = ? AND vitrine_id = ?').get(Number(body.category_id), vitrineId);
-  if (!category) return 'Choose one of your own categories';
+  if (body.availabilityStatus && !['available', 'unavailable'].includes(body.availabilityStatus)) {
+    return 'Availability must be available or unavailable';
+  }
+  const ownCategory = isId(body.categoryId) && await Category.exists({ _id: body.categoryId, vitrineId });
+  if (!ownCategory) return 'Choose one of your own categories';
   return null;
 }
 
-// true/1/"1" -> 1, false/0/"0" -> 0, missing -> 1 (available by default)
-const toAvailable = (value) => ([false, 0, '0', 'false'].includes(value) ? 0 : 1);
+function productFields(body) {
+  return {
+    categoryId: body.categoryId,
+    name: clean(body.name),
+    description: clean(body.description),
+    image: clean(body.image),
+    price: Number(body.price),
+    availabilityStatus: body.availabilityStatus || 'available',
+  };
+}
 
-// GET /api/seller/products
-router.get('/products', loadMyVitrine, (req, res) => {
-  res.json(db.prepare(`
-    SELECT p.*, c.name AS category_name
-    FROM products p
-    JOIN categories c ON c.id = p.category_id
-    WHERE p.vitrine_id = ?
-    ORDER BY p.id DESC`).all(req.vitrine.id));
+// GET /api/seller/products   ->  my products, each with its categoryName
+router.get('/products', loadMyVitrine, async (req, res) => {
+  const products = await Product.find({ vitrineId: req.vitrine._id }).populate('categoryId', 'name').sort({ createdAt: -1 });
+  res.json(products.map((p) => {
+    const json = p.toJSON();
+    return { ...json, categoryId: p.categoryId ? p.categoryId.id : null, categoryName: p.categoryId ? p.categoryId.name : '' };
+  }));
 });
 
-// POST /api/seller/products   { name, description, image_url, category_id, price, is_available }
-router.post('/products', loadMyVitrine, (req, res) => {
-  const error = productError(req.body, req.vitrine.id);
+// GET /api/seller/products/:id   (the edit form loads one product)
+router.get('/products/:id', loadMyVitrine, async (req, res) => {
+  const product = isId(req.params.id) && await Product.findOne({ _id: req.params.id, vitrineId: req.vitrine._id });
+  if (!product) return res.status(404).json({ error: 'Product not found' });
+  res.json(product);
+});
+
+// POST /api/seller/products   { name, description, image, categoryId, price, availabilityStatus }
+router.post('/products', loadMyVitrine, async (req, res) => {
+  const error = await productError(req.body, req.vitrine._id);
   if (error) return res.status(400).json({ error });
-
-  const b = req.body;
-  const result = db.prepare(`
-    INSERT INTO products (vitrine_id, category_id, name, description, image_url, price, is_available)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .run(req.vitrine.id, Number(b.category_id), clean(b.name), clean(b.description), clean(b.image_url),
-      Number(b.price), toAvailable(b.is_available));
-
-  res.status(201).json(db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid));
+  const product = await Product.create({ vitrineId: req.vitrine._id, ...productFields(req.body) });
+  res.status(201).json(product);
 });
 
 // PUT /api/seller/products/:id   (full update: send every field)
-router.put('/products/:id', loadMyVitrine, (req, res) => {
-  const product = db.prepare('SELECT id FROM products WHERE id = ? AND vitrine_id = ?').get(Number(req.params.id), req.vitrine.id);
+router.put('/products/:id', loadMyVitrine, async (req, res) => {
+  const product = isId(req.params.id) && await Product.findOne({ _id: req.params.id, vitrineId: req.vitrine._id });
   if (!product) return res.status(404).json({ error: 'Product not found' });
 
-  const error = productError(req.body, req.vitrine.id);
+  const error = await productError(req.body, req.vitrine._id);
   if (error) return res.status(400).json({ error });
-
-  const b = req.body;
-  db.prepare(`
-    UPDATE products SET category_id = ?, name = ?, description = ?, image_url = ?, price = ?, is_available = ?
-    WHERE id = ?`)
-    .run(Number(b.category_id), clean(b.name), clean(b.description), clean(b.image_url),
-      Number(b.price), toAvailable(b.is_available), product.id);
-
-  res.json(db.prepare('SELECT * FROM products WHERE id = ?').get(product.id));
+  product.set(productFields(req.body));
+  await product.save();
+  res.json(product);
 });
 
 // DELETE /api/seller/products/:id
-// (favorites and cart items of this product are removed by ON DELETE CASCADE;
-//  old orders keep the product's name and price because order_items stores a copy)
-router.delete('/products/:id', loadMyVitrine, (req, res) => {
-  const result = db.prepare('DELETE FROM products WHERE id = ? AND vitrine_id = ?').run(Number(req.params.id), req.vitrine.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Product not found' });
+// A product that appears in past orders is kept (orders point to it): mark it unavailable instead.
+router.delete('/products/:id', loadMyVitrine, async (req, res) => {
+  const product = isId(req.params.id) && await Product.findOne({ _id: req.params.id, vitrineId: req.vitrine._id });
+  if (!product) return res.status(404).json({ error: 'Product not found' });
+
+  if (await OrderItem.exists({ productId: product._id })) {
+    return res.status(409).json({ error: 'This product is in past requests, so it can’t be deleted. Mark it unavailable instead.' });
+  }
+  await Favorite.deleteMany({ productId: product._id }); // MongoDB has no ON DELETE CASCADE:
+  await CartItem.deleteMany({ productId: product._id }); // we remove the linked documents ourselves
+  await product.deleteOne();
   res.status(204).end();
 });
 
 /* ===================== FR10: Seller dashboard ===================== */
 
 // GET /api/seller/dashboard
-router.get('/dashboard', loadMyVitrine, (req, res) => {
-  const id = req.vitrine.id;
-  const count = (sql) => db.prepare(sql).get(id).n;
+router.get('/dashboard', loadMyVitrine, async (req, res) => {
+  const vitrineId = req.vitrine._id;
+  const productIds = await Product.find({ vitrineId }).distinct('_id');
+  const orders = await Order.find({ vitrineId }).populate('userId', 'name').sort({ orderDate: -1 });
+  const orderIds = orders.map((o) => o._id);
 
-  const ordersByStatus = { pending: 0, accepted: 0, ready: 0, completed: 0 };
-  for (const row of db.prepare('SELECT status, COUNT(*) AS n FROM orders WHERE vitrine_id = ? GROUP BY status').all(id)) {
-    ordersByStatus[row.status] = row.n;
-  }
+  const ordersByStatus = Object.fromEntries(Order.STATUSES.map((s) => [s, 0]));
+  orders.forEach((o) => { ordersByStatus[o.status] += 1; });
+
+  // items per order (for the "Items" column) and the most ordered products
+  const itemsPerOrder = await OrderItem.aggregate([
+    { $match: { orderId: { $in: orderIds } } },
+    { $group: { _id: '$orderId', items: { $sum: '$quantity' } } },
+  ]);
+  const itemCountOf = Object.fromEntries(itemsPerOrder.map((r) => [String(r._id), r.items]));
+  const top = await OrderItem.aggregate([
+    { $match: { orderId: { $in: orderIds } } },
+    { $group: { _id: '$productId', quantity: { $sum: '$quantity' } } },
+    { $sort: { quantity: -1 } },
+    { $limit: 3 },
+  ]);
+  const topNames = Object.fromEntries((await Product.find({ _id: { $in: top.map((t) => t._id) } })).map((p) => [p.id, p.name]));
+
+  const summary = (o) => ({
+    id: o.id,
+    status: o.status,
+    totalAmount: o.totalAmount,
+    orderDate: o.orderDate,
+    customerName: o.userId ? o.userId.name : '(deleted)',
+    itemCount: itemCountOf[o.id] || 0,
+  });
 
   res.json({
-    vitrine: { id, name: req.vitrine.name, status: req.vitrine.status },
+    vitrine: { id: req.vitrine.id, name: req.vitrine.name, status: req.vitrine.status },
     counts: {
-      products: count('SELECT COUNT(*) AS n FROM products WHERE vitrine_id = ?'),
-      available_products: count('SELECT COUNT(*) AS n FROM products WHERE vitrine_id = ? AND is_available = 1'),
-      categories: count('SELECT COUNT(*) AS n FROM categories WHERE vitrine_id = ?'),
-      orders: count('SELECT COUNT(*) AS n FROM orders WHERE vitrine_id = ?'),
-      favorites: count('SELECT COUNT(*) AS n FROM favorites f JOIN products p ON p.id = f.product_id WHERE p.vitrine_id = ?'),
+      products: productIds.length,
+      availableProducts: await Product.countDocuments({ vitrineId, availabilityStatus: 'available' }),
+      categories: await Category.countDocuments({ vitrineId }),
+      orders: orders.length,
+      favorites: await Favorite.countDocuments({ productId: { $in: productIds } }),
     },
-    orders_by_status: ordersByStatus,
-    completed_orders_value: db.prepare(
-      "SELECT COALESCE(SUM(total), 0) AS v FROM orders WHERE vitrine_id = ? AND status = 'completed'").get(id).v,
-    top_products: db.prepare(`
-      SELECT oi.product_name AS name, SUM(oi.quantity) AS quantity
-      FROM order_items oi
-      JOIN orders o ON o.id = oi.order_id
-      WHERE o.vitrine_id = ?
-      GROUP BY oi.product_name
-      ORDER BY quantity DESC
-      LIMIT 3`).all(id),
+    ordersByStatus,
+    completedOrdersValue: orders.filter((o) => o.status === 'completed').reduce((sum, o) => sum + o.totalAmount, 0),
+    topProducts: top.map((t) => ({ name: topNames[String(t._id)] || '(deleted)', quantity: t.quantity })),
+    pendingOrders: orders.filter((o) => o.status === 'pending').slice(0, 3).map(summary), // the green card
+    recentOrders: orders.slice(0, 5).map(summary),                                         // the "Recent requests" table
   });
 });
 

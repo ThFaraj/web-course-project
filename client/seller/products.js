@@ -1,130 +1,58 @@
-// Member 2: add, edit and delete the products/services of my vitrine (FR4)
-let products = [];
-let editingId = null; // null = the form adds a new product
+// Member 2: screen 24, the list of my products/services (FR4). Adding and editing happen on product-form.html.
+const AVAILABLE = `<span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Available</span>`;
+const UNAVAILABLE = `<span class="na"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg>Unavailable</span>`;
 
 async function main() {
-  const user = await initPage('seller');
-  if (!user) return;
-
-  const form = document.getElementById('product-form');
-  let categories;
-  try {
-    categories = await api.get('/api/seller/categories');
-  } catch (err) {
-    document.querySelector('main .split').innerHTML = noVitrineHTML(err);
-    return;
-  }
-
-  if (!categories.length) {
-    form.innerHTML = `<h2>New product</h2><p>Add a category first: every product belongs to one category.</p>
-                      <a class="btn" href="/seller/categories.html">Add a category</a>`;
-  } else {
-    form.elements.category_id.innerHTML = categories
-      .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-    form.addEventListener('submit', save);
-    form.elements.image_url.addEventListener('input', updatePreview);
-    document.getElementById('cancel-edit').addEventListener('click', stopEditing);
-  }
+  const ctx = await initSellerPage('products');
+  if (!ctx) return;
   load();
 }
 
 async function load() {
-  products = await api.get('/api/seller/products');
+  const products = await api.get('/api/seller/products'); // [{ ...product, categoryName }]
+  const categoryCount = new Set(products.map((p) => p.categoryId)).size;
+  document.getElementById('summary').textContent = products.length
+    ? `${plural(products.length, 'product')} in ${plural(categoryCount, 'category', 'categories')}`
+    : 'Nothing listed yet';
+
   const box = document.getElementById('products');
   if (!products.length) {
-    box.innerHTML = '<p class="empty">No products yet. Add your first one with the form.</p>';
+    box.innerHTML = `<div style="padding:24px;display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+      <p>Add your first product or service. Make sure you have a category first.</p>
+      <a class="btn btn-p" href="/seller/product-form.html">Add product</a></div>`;
     return;
   }
 
   box.innerHTML = `
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Product</th><th>Category</th><th class="num">Price</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-        <tbody>${products.map((p) => `
-          <tr>
-            <td><div class="row nowrap"><img class="thumb" src="${imageSrc(p.image_url)}" alt="" ${IMG_FALLBACK}>${escapeHtml(p.name)}</div></td>
-            <td>${escapeHtml(p.category_name)}</td>
-            <td class="num">${money(p.price)}</td>
-            <td><span class="badge ${p.is_available ? 'available' : 'unavailable'}">${p.is_available ? 'available' : 'unavailable'}</span></td>
-            <td class="actions-cell">
-              <button type="button" class="btn small secondary" data-edit="${p.id}">Edit</button>
-              <button type="button" class="btn small danger" data-delete="${p.id}">Delete</button>
-            </td>
-          </tr>`).join('')}</tbody>
-      </table>
-    </div>`;
+    <table>
+      <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" style="text-align:right">Price</th>
+        <th scope="col">Availability</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+      <tbody>${products.map((p) => `
+        <tr>
+          <td><span style="display:inline-flex;align-items:center;gap:12px">
+            <img src="${imageSrc(p.image)}" alt="" ${IMG_FALLBACK}
+                 style="width:44px;height:44px;border-radius:6px;object-fit:cover;${p.availabilityStatus === 'available' ? '' : 'opacity:.55'}">
+            <span style="font-weight:500">${escapeHtml(p.name)}</span></span></td>
+          <td data-label="Category">${escapeHtml(p.categoryName)}</td>
+          <td data-label="Price" class="num" style="text-align:right;font-weight:600">${sar(p.price)}</td>
+          <td data-label="Availability">${p.availabilityStatus === 'available' ? AVAILABLE : UNAVAILABLE}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <a class="btn btn-sm" href="/seller/product-form.html?id=${p.id}">Edit</a>
+            <button class="btn btn-sm btn-ghost" type="button" style="color:#5F6368" data-delete="${p.id}" data-name="${escapeHtml(p.name)}">Delete</button>
+          </td>
+        </tr>`).join('')}</tbody>
+    </table>`;
 
-  box.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => startEditing(Number(b.dataset.edit))));
-  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => remove(Number(b.dataset.delete))));
+  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => remove(b.dataset.delete, b.dataset.name)));
 }
 
-// The form as JSON for the API (the checkbox becomes 1 or 0)
-function productFromForm(form) {
-  const data = formToObject(form);
-  data.is_available = form.elements.is_available.checked ? 1 : 0;
-  return data;
-}
-
-async function save(event) {
-  event.preventDefault();
-  const form = event.target;
-  const errorBox = document.getElementById('form-error');
-  errorBox.textContent = '';
+async function remove(id, name) {
+  if (!confirm(`Delete "${name}"? This can’t be undone.`)) return;
   try {
-    if (editingId) {
-      await api.put(`/api/seller/products/${editingId}`, productFromForm(form));
-      toast('Product updated');
-    } else {
-      await api.post('/api/seller/products', productFromForm(form));
-      toast('Product added');
-    }
-    stopEditing();
-    load();
-  } catch (err) {
-    errorBox.textContent = err.message; // e.g. 400 "Price must be a number of 0 or more"
-  }
-}
-
-function startEditing(id) {
-  const p = products.find((x) => x.id === id);
-  const form = document.getElementById('product-form');
-  editingId = id;
-  ['name', 'category_id', 'price', 'description', 'image_url'].forEach((field) => {
-    form.elements[field].value = p[field] ?? '';
-  });
-  form.elements.is_available.checked = Boolean(p.is_available);
-  document.getElementById('form-title').textContent = `Edit: ${p.name}`;
-  document.getElementById('save-button').textContent = 'Save changes';
-  document.getElementById('cancel-edit').hidden = false;
-  updatePreview();
-  form.elements.name.focus();
-}
-
-function stopEditing() {
-  const form = document.getElementById('product-form');
-  editingId = null;
-  form.reset();
-  document.getElementById('form-title').textContent = 'New product';
-  document.getElementById('save-button').textContent = 'Add product';
-  document.getElementById('cancel-edit').hidden = true;
-  document.getElementById('form-error').textContent = '';
-  updatePreview();
-}
-
-function updatePreview() {
-  const url = document.getElementById('product-form').elements.image_url.value.trim();
-  const img = document.getElementById('image-preview');
-  img.onerror = () => { img.onerror = null; img.src = '/img/placeholder.svg'; };
-  img.src = url || '/img/placeholder.svg';
-}
-
-async function remove(id) {
-  const p = products.find((x) => x.id === id);
-  if (!confirm(`Delete "${p.name}"? Past orders keep their own copy of its name and price.`)) return;
-  try {
-    await api.del(`/api/seller/products/${id}`);
+    await api.del(`/api/seller/products/${id}`); // 204 No Content
     toast('Product deleted');
-    if (editingId === id) stopEditing();
     load();
   } catch (err) {
     toast(err.message, 'error');

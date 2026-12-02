@@ -47,7 +47,7 @@ async function moveForward(button) {
   button.disabled = true;
   try {
     await api.patch(`/api/orders/${button.dataset.order}/status`, { status: button.dataset.next });
-    toast(`Order #${button.dataset.order} is now ${button.dataset.next}`);
+    toast(`Order #${shortId(button.dataset.order)} is now ${button.dataset.next}`);
   } catch (err) {
     toast(err.message, 'error'); // 409 if the step is not allowed
   }

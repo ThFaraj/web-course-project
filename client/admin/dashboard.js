@@ -8,13 +8,13 @@ async function main() {
 
   document.getElementById('stats').innerHTML = [
     statHTML(c.users, 'Users', `${plural(c.customers, 'customer')}, ${plural(c.sellers, 'seller')}`),
-    statHTML(c.vitrines, 'Vitrines', `${c.active_vitrines} active`),
+    statHTML(c.vitrines, 'Vitrines', `${c.activeVitrines} active`),
     statHTML(c.products, 'Products and services', `in ${plural(c.categories, 'category', 'categories')}`),
-    statHTML(c.orders, 'Orders', `${dashboard.orders_by_status.pending} waiting for a seller`),
-    statHTML(money(dashboard.completed_orders_value), 'Completed orders value'),
+    statHTML(c.orders, 'Orders', `${dashboard.ordersByStatus.pending} waiting for a seller`),
+    statHTML(money(dashboard.completedOrdersValue), 'Completed orders value'),
   ].join('');
 
-  document.getElementById('status-bars').innerHTML = statusBarsHTML(dashboard.orders_by_status);
+  document.getElementById('status-bars').innerHTML = statusBarsHTML(dashboard.ordersByStatus);
 
   document.getElementById('vitrines').innerHTML = `
     <table>
@@ -22,10 +22,10 @@ async function main() {
       <tbody>${dashboard.vitrines.map((v) => `
         <tr>
           <td>${escapeHtml(v.name)}</td>
-          <td>${escapeHtml(v.seller_name)}</td>
+          <td>${escapeHtml(v.sellerName)}</td>
           <td><span class="badge ${v.status}">${v.status}</span></td>
-          <td class="num">${v.product_count}</td>
-          <td class="num">${v.order_count}</td>
+          <td class="num">${v.productCount}</td>
+          <td class="num">${v.orderCount}</td>
         </tr>`).join('')}</tbody>
     </table>`;
 
@@ -37,7 +37,7 @@ async function main() {
           <td>${escapeHtml(u.name)}</td>
           <td>${escapeHtml(u.email)}</td>
           <td><span class="badge">${u.role}</span></td>
-          <td>${formatDate(u.created_at)}</td>
+          <td>${formatDate(u.createdAt)}</td>
         </tr>`).join('')}</tbody>
     </table>`;
 }

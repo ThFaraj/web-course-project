@@ -1,43 +1,37 @@
-// Member 2: create, rename and delete the categories of my vitrine (FR3)
+// Member 2: screen 26, create, rename and delete the categories of my vitrine (FR3)
 async function main() {
-  const user = await initPage('seller');
-  if (!user) return;
+  const ctx = await initSellerPage('categories');
+  if (!ctx) return;
   document.getElementById('category-form').addEventListener('submit', addCategory);
   load();
 }
 
 async function load() {
   const box = document.getElementById('categories');
-  let categories;
-  try {
-    categories = await api.get('/api/seller/categories');
-  } catch (err) {
-    box.innerHTML = noVitrineHTML(err);
-    return;
-  }
+  const categories = await api.get('/api/seller/categories'); // [{ id, name, productCount }]
+
   if (!categories.length) {
-    box.innerHTML = '<p class="empty">No categories yet. Add your first one with the form.</p>';
+    box.innerHTML = '<p class="muted" style="padding:20px">No categories yet. Add your first one with the form.</p>';
     return;
   }
 
   box.innerHTML = `
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Name</th><th class="num">Products</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-        <tbody>${categories.map((c) => `
-          <tr>
-            <td>${escapeHtml(c.name)}</td>
-            <td class="num">${c.product_count}</td>
-            <td class="actions-cell">
-              <button type="button" class="btn small secondary" data-rename="${c.id}" data-name="${escapeHtml(c.name)}">Rename</button>
-              <button type="button" class="btn small danger" data-delete="${c.id}">Delete</button>
-            </td>
-          </tr>`).join('')}</tbody>
-      </table>
-    </div>`;
+    <table>
+      <thead><tr><th scope="col">Category</th><th scope="col">Products</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+      <tbody>${categories.map((c) => `
+        <tr>
+          <td><span style="font-weight:500">${escapeHtml(c.name)}</span>
+            ${c.description ? `<br><span class="hint">${escapeHtml(c.description)}</span>` : ''}</td>
+          <td data-label="Products" class="num">${plural(c.productCount, 'product')}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <button class="btn btn-sm" type="button" data-rename="${c.id}" data-name="${escapeHtml(c.name)}" data-description="${escapeHtml(c.description || '')}">Rename</button>
+            <button class="btn btn-sm btn-ghost" type="button" style="color:#5F6368" data-delete="${c.id}" data-name="${escapeHtml(c.name)}">Delete</button>
+          </td>
+        </tr>`).join('')}</tbody>
+    </table>`;
 
-  box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => rename(b.dataset.rename, b.dataset.name)));
-  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => remove(b.dataset.delete)));
+  box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => rename(b.dataset.rename, b.dataset.name, b.dataset.description)));
+  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => remove(b.dataset.delete, b.dataset.name)));
 }
 
 async function addCategory(event) {
@@ -46,20 +40,20 @@ async function addCategory(event) {
   const errorBox = document.getElementById('form-error');
   errorBox.textContent = '';
   try {
-    await api.post('/api/seller/categories', formToObject(form));
+    await api.post('/api/seller/categories', formToObject(form)); // 201 Created
+    toast(`Category "${form.elements.name.value.trim()}" added`);
     form.reset();
-    toast('Category added');
     load();
   } catch (err) {
-    errorBox.textContent = err.message; // e.g. 409 "You already have a category with this name"
+    errorBox.textContent = err.message; // 400 empty name, 409 "You already have a category with this name"
   }
 }
 
-async function rename(id, oldName) {
+async function rename(id, oldName, description) {
   const name = prompt('New name for this category:', oldName);
-  if (name === null) return; // cancelled
+  if (name === null || name.trim() === oldName) return; // cancelled or unchanged
   try {
-    await api.put(`/api/seller/categories/${id}`, { name });
+    await api.put(`/api/seller/categories/${id}`, { name, description }); // PUT = full update: keep the description
     toast('Category renamed');
     load();
   } catch (err) {
@@ -67,14 +61,14 @@ async function rename(id, oldName) {
   }
 }
 
-async function remove(id) {
-  if (!confirm('Delete this category?')) return;
+async function remove(id, name) {
+  if (!confirm(`Delete the category "${name}"?`)) return;
   try {
-    await api.del(`/api/seller/categories/${id}`);
+    await api.del(`/api/seller/categories/${id}`); // 204 No Content
     toast('Category deleted');
     load();
   } catch (err) {
-    toast(err.message, 'error'); // 409 when the category still has products
+    toast(err.message, 'error'); // 409 while the category still has products
   }
 }
 

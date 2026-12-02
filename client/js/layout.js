@@ -91,10 +91,13 @@ const formToObject = (form) => Object.fromEntries(new FormData(form));
 const imageSrc = (url) => escapeHtml(url || '/img/placeholder.svg');
 const IMG_FALLBACK = `onerror="this.onerror=null;this.src='/img/placeholder.svg'"`; // broken image -> placeholder
 
-// SQLite stores "2026-12-01 09:30:00" in UTC; show it in the visitor's local time
+// MongoDB dates arrive as ISO text ("2026-12-01T09:30:00.000Z"); show them in the visitor's local time
 function formatDate(value) {
-  return new Date(`${value.replace(' ', 'T')}Z`).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
+
+// MongoDB ids are 24 characters long; people only need the last 6 ("Order #3fa9c2")
+const shortId = (id) => String(id).slice(-6);
 
 // Short message at the bottom of the screen. type = 'success' | 'error'
 function toast(message, type = 'success') {

@@ -1,46 +1,58 @@
 // Member 1: FR10 administrator dashboard (platform overview). Admin only.
 const express = require('express');
-const { db } = require('../db');
+const User = require('../models/User');
+const Vitrine = require('../models/Vitrine');
+const Category = require('../models/Category');
+const Product = require('../models/Product');
+const Order = require('../models/Order');
 const { requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 router.use(requireRole('admin')); // every route in this file is admin-only
 
-const count = (sql) => db.prepare(sql).get().n;
-
 // GET /api/admin/dashboard
-router.get('/dashboard', (req, res) => {
-  const ordersByStatus = { pending: 0, accepted: 0, ready: 0, completed: 0 };
-  for (const row of db.prepare('SELECT status, COUNT(*) AS n FROM orders GROUP BY status').all()) {
-    ordersByStatus[row.status] = row.n;
+router.get('/dashboard', async (req, res) => {
+  // { pending: 0, accepted: 0, ready: 0, completed: 0 } filled from one GROUP BY-style aggregation
+  const ordersByStatus = Object.fromEntries(Order.STATUSES.map((s) => [s, 0]));
+  for (const row of await Order.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }])) {
+    ordersByStatus[row._id] = row.n;
   }
+  const [completed] = await Order.aggregate([
+    { $match: { status: 'completed' } },
+    { $group: { _id: null, value: { $sum: '$totalAmount' } } },
+  ]);
+
+  const vitrines = await Vitrine.find().populate('sellerId', 'name').sort({ name: 1 });
+  const vitrineRows = await Promise.all(vitrines.map(async (v) => ({
+    id: v.id,
+    name: v.name,
+    status: v.status,
+    sellerName: v.sellerId ? v.sellerId.name : '(deleted)',
+    productCount: await Product.countDocuments({ vitrineId: v._id }),
+    orderCount: await Order.countDocuments({ vitrineId: v._id }),
+  })));
+  vitrineRows.sort((a, b) => b.orderCount - a.orderCount);
 
   res.json({
     counts: {
-      users: count('SELECT COUNT(*) AS n FROM users'),
-      customers: count("SELECT COUNT(*) AS n FROM users WHERE role = 'customer'"),
-      sellers: count("SELECT COUNT(*) AS n FROM users WHERE role = 'seller'"),
-      vitrines: count('SELECT COUNT(*) AS n FROM vitrines'),
-      active_vitrines: count("SELECT COUNT(*) AS n FROM vitrines WHERE status = 'active'"),
-      categories: count('SELECT COUNT(*) AS n FROM categories'),
-      products: count('SELECT COUNT(*) AS n FROM products'),
-      orders: count('SELECT COUNT(*) AS n FROM orders'),
+      users: await User.countDocuments(),
+      customers: await User.countDocuments({ role: 'customer' }),
+      sellers: await User.countDocuments({ role: 'seller' }),
+      vitrines: vitrines.length,
+      activeVitrines: vitrines.filter((v) => v.status === 'active').length,
+      categories: await Category.countDocuments(),
+      products: await Product.countDocuments(),
+      orders: await Order.countDocuments(),
     },
-    orders_by_status: ordersByStatus,
-    completed_orders_value: db.prepare("SELECT COALESCE(SUM(total), 0) AS v FROM orders WHERE status = 'completed'").get().v,
-    vitrines: db.prepare(`
-      SELECT v.id, v.name, v.status, u.name AS seller_name,
-             (SELECT COUNT(*) FROM products p WHERE p.vitrine_id = v.id) AS product_count,
-             (SELECT COUNT(*) FROM orders o WHERE o.vitrine_id = v.id)   AS order_count
-      FROM vitrines v
-      JOIN users u ON u.id = v.seller_id
-      ORDER BY order_count DESC, v.name`).all(),
+    ordersByStatus,
+    completedOrdersValue: completed ? completed.value : 0,
+    vitrines: vitrineRows,
   });
 });
 
 // GET /api/admin/users
-router.get('/users', (req, res) => {
-  res.json(db.prepare('SELECT id, name, email, role, created_at FROM users ORDER BY id').all());
+router.get('/users', async (req, res) => {
+  res.json(await User.find().sort({ createdAt: 1 })); // toJSON removes the password hash
 });
 
 module.exports = router;

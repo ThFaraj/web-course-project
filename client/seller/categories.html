@@ -4,32 +4,41 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Categories – Vitrine</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/seller/seller.css">
 </head>
 <body>
-  <!-- Member 2: categories of my vitrine (FR3) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
-    <div class="page-head">
-      <div>
-        <h1>Categories</h1>
-        <p class="muted">Group what you sell. Every product belongs to one category.</p>
+  <!-- Member 2: screen 26, categories of my vitrine (FR3) -->
+  <div class="r-side seller-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <aside id="sidebar" class="side" aria-label="Seller navigation"></aside>
+    <main id="main" class="r-main seller-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Categories</h1>
+          <p class="muted">Every product belongs to one category. Customers see them on your vitrine.</p>
+        </div>
       </div>
-    </div>
-    <div class="split">
-      <form id="category-form" class="panel form">
-        <h2>New category</h2>
-        <label>Name <input name="name" required maxlength="40" placeholder="e.g. Coffee beans"></label>
-        <p class="form-error" id="form-error" role="alert"></p>
-        <button class="btn" type="submit">Add category</button>
-      </form>
-      <section class="panel">
-        <div id="categories"><p class="muted">Loading…</p></div>
-      </section>
-    </div>
-  </main>
+      <div class="r-split" style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="card hs r-tbl" style="overflow-x:auto" id="categories"><p class="muted" style="padding:16px">Loading…</p></div>
+          <p class="hint">A category with products can’t be deleted. Move its products first.</p>
+        </div>
+        <form class="card" id="category-form" aria-labelledby="add-title" style="padding:20px;display:flex;flex-direction:column;gap:12px" novalidate>
+          <h2 id="add-title" style="font-size:15px;font-weight:600">Add a category</h2>
+          <div class="field"><label for="category-name">Category name</label>
+            <input id="category-name" name="name" maxlength="40" placeholder="For example: Flyers"></div>
+          <div class="field"><label for="category-description">Description (optional)</label>
+            <input id="category-description" name="description" maxlength="200" placeholder="For example: A5 and A4, full colour"></div>
+          <p class="form-error" id="form-error" role="alert"></p>
+          <button class="btn btn-p" type="submit">Add category</button>
+        </form>
+      </div>
+    </main>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
+  <script src="/seller/seller-layout.js"></script>
   <script src="/seller/categories.js"></script>
 </body>
 </html>

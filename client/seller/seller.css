@@ -1,0 +1,51 @@
+/* Member 2: small additions on top of vitrine.css (the approved design styles).
+   vitrine.css is used exactly as delivered; everything the live app needs extra lives here. */
+
+/* Page frame: sidebar on the left, page content on the right (same as the design screens) */
+.seller-shell { display: flex; align-items: stretch; min-height: 100vh; background: #FAFAF8; position: relative; overflow-x: clip; }
+.seller-main { flex: 1 1 0; min-width: 0; padding: 28px 40px 56px; display: flex; flex-direction: column; gap: 24px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.page-head > div { display: flex; flex-direction: column; gap: 4px; }
+.page-title { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.crumbs { font-size: 13px; }
+.crumbs a { color: #5F6368; }
+.crumbs span { color: #1A1C1E; }
+
+/* Sidebar pieces */
+.side-brand { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 2px; }
+.side-brand a { display: inline-flex; align-items: center; gap: 8px; color: #1F6A4F; }
+.side-brand .word { font-size: 20px; font-weight: 700; letter-spacing: -.035em; line-height: 1; }
+.role-tag { font-size: 13px; font-weight: 600; color: #5F6368; border: 1px solid #D5D8DC; border-radius: 4px; padding: 1px 6px; background: #fff; }
+.seller-shop { display: flex; gap: 10px; align-items: center; padding: 4px 8px 14px; border-bottom: 1px solid #E3E5E8; }
+.seller-shop .info { display: flex; flex-direction: column; min-width: 0; }
+.seller-shop .name { font-weight: 600; font-size: 15px; }
+.seller-shop .view { font-size: 13px; display: inline-flex; align-items: center; gap: 4px; color: #5F6368; }
+.side-user { display: flex; flex-direction: column; padding: 0 12px 6px; }
+
+/* Vitrine logo: the uploaded image, or the vitrine's initials when there is none */
+.vlogo { flex: none; border-radius: 8px; object-fit: cover; background: #F1F2F4; }
+.vlogo-initials { display: inline-flex; align-items: center; justify-content: center; background: #1F3A5F; color: #F2C14E; font-weight: 700; letter-spacing: -.03em; }
+
+/* Logo / image preview next to its URL field */
+.drop .preview { width: 64px; height: 64px; flex: 0 0 64px; }
+.drop .fields { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+
+/* Messages */
+.form-error { color: #B3261E; font-size: 13px; min-height: 1.2em; }
+.toast { position: fixed; top: 20px; right: 24px; }
+.toast.error { background: #B3261E; }
+
+/* Dashboard */
+.pending-card { background: #F2F8F5; border-color: #D3E5DB; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.pending-list { list-style: none; margin: 0; padding: 0; }
+.pending-list li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #D3E5DB; font-size: 15px; }
+.status-row { display: grid; grid-template-columns: 96px 1fr 32px; gap: 12px; align-items: center; font-size: 15px; }
+.status-track { height: 8px; border-radius: 4px; background: #F1F2F4; }
+.status-fill { height: 8px; border-radius: 4px; }
+.stat-card { padding: 20px; gap: 4px; color: #1A1C1E; }
+.stat-card .value { font-size: 28px; font-weight: 700; }
+
+@media (max-width: 600px) {
+  .seller-main { padding: 20px 16px 40px; }
+  .toast { top: auto; bottom: 16px; }
+}

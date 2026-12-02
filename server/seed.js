@@ -2,99 +2,102 @@
 // It loads automatically the first time the server starts (empty database).
 // To reset everything back to this data: stop the server, run `npm run seed`, start again.
 const bcrypt = require('bcryptjs');
-const { db, transaction } = require('./db');
+const { mongoose, connectDB } = require('./db');
+const User = require('./models/User');
+const Vitrine = require('./models/Vitrine');
+const Category = require('./models/Category');
+const Product = require('./models/Product');
+const Favorite = require('./models/Favorite');
+const Cart = require('./models/Cart');
+const CartItem = require('./models/CartItem');
+const Order = require('./models/Order');
+const OrderItem = require('./models/OrderItem');
 
-function seed() {
-  transaction(() => {
-    // ---------- users (password for each account is shown in README.md) ----------
-    const addUser = db.prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)');
-    const user = (name, email, password, role) =>
-      Number(addUser.run(name, email, bcrypt.hashSync(password, 10), role).lastInsertRowid);
+// Free Unsplash photos (Unsplash License). Credits: docs/photo-credits.md
+const photo = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=80`;
 
-    user('Platform Admin', 'admin@vitrine.com', 'admin123', 'admin');
-    const sara = user('Sara Alqahtani', 'sara@vitrine.com', 'seller123', 'seller');
-    const khalid = user('Khalid Alotaibi', 'khalid@vitrine.com', 'seller123', 'seller');
-    const fahad = user('Fahad Alshehri', 'fahad@vitrine.com', 'seller123', 'seller');
-    const noura = user('Noura Alsubaie', 'noura@vitrine.com', 'customer123', 'customer');
-    const omar = user('Omar Aldossary', 'omar@vitrine.com', 'customer123', 'customer');
+async function seed() {
+  // ---------- users (passwords are listed in README.md) ----------
+  const user = (name, email, password, role) =>
+    User.create({ name, email, password: bcrypt.hashSync(password, 10), role });
 
-    // ---------- vitrines ----------
-    const addVitrine = db.prepare(`INSERT INTO vitrines (seller_id, name, description, logo_url, contact_phone, contact_email)
-                                   VALUES (?, ?, ?, ?, ?, ?)`);
-    const vitrine = (...values) => Number(addVitrine.run(...values).lastInsertRowid);
+  await user('Platform Admin', 'admin@vitrine.com', 'admin123', 'admin');
+  const sara = await user('Sara Alqahtani', 'sara@vitrine.com', 'seller123', 'seller');
+  const khalid = await user('Khalid Alotaibi', 'khalid@vitrine.com', 'seller123', 'seller');
+  const fahad = await user('Fahad Alshehri', 'fahad@vitrine.com', 'seller123', 'seller');
+  const noura = await user('Noura Alsubaie', 'noura@vitrine.com', 'customer123', 'customer');
+  const omar = await user('Omar Aldossary', 'omar@vitrine.com', 'customer123', 'customer');
 
-    const qahwa = vitrine(sara, 'Qahwa Corner', 'Specialty coffee beans and brewing tools, roasted every week.',
-      '/img/vitrines/qahwa.svg', '050 000 0001', 'hello@qahwa.example');
-    const najd = vitrine(khalid, 'Najd Dates', 'Saudi dates and gift boxes, packed fresh for every order.',
-      '/img/vitrines/najd.svg', '050 000 0002', 'orders@najd.example');
-    const pixel = vitrine(fahad, 'Pixel Print Studio', 'Printing and design services for small businesses and students.',
-      '/img/vitrines/pixel.svg', '050 000 0003', 'studio@pixel.example');
+  // ---------- vitrines ----------
+  const qahwa = await Vitrine.create({ sellerId: sara.id, name: 'Qahwa Corner', logo: '/img/vitrines/qahwa.svg',
+    description: 'Specialty coffee beans and brewing tools, roasted every week.', contactInfo: '050 000 0001, hello@qahwa.example' });
+  const najd = await Vitrine.create({ sellerId: khalid.id, name: 'Najd Dates', logo: '/img/vitrines/najd.svg',
+    description: 'Saudi dates and gift boxes, packed fresh for every order.', contactInfo: '050 000 0002, orders@najd.example' });
+  const pixel = await Vitrine.create({ sellerId: fahad.id, name: 'Pixel Print Studio', logo: '/img/vitrines/pixel.svg',
+    description: 'Printing and design services for small businesses and students.', contactInfo: '050 000 0003, studio@pixel.example' });
 
-    // ---------- categories + products / services ----------
-    const addCategory = db.prepare('INSERT INTO categories (vitrine_id, name) VALUES (?, ?)');
-    const category = (vitrineId, name) => Number(addCategory.run(vitrineId, name).lastInsertRowid);
-    const addProduct = db.prepare(`INSERT INTO products (vitrine_id, category_id, name, description, image_url, price, is_available)
-                                   VALUES (?, ?, ?, ?, ?, ?, ?)`);
-    const product = (...values) => Number(addProduct.run(...values).lastInsertRowid);
+  // ---------- categories + products / services ----------
+  const category = (vitrine, name, description) => Category.create({ vitrineId: vitrine.id, name, description });
+  const product = (vitrine, cat, name, description, photoId, price, availabilityStatus = 'available') =>
+    Product.create({ vitrineId: vitrine.id, categoryId: cat.id, name, description, image: photo(photoId), price, availabilityStatus });
 
-    const beans = category(qahwa, 'Coffee beans');
-    const tools = category(qahwa, 'Brewing tools');
-    const ethiopian = product(qahwa, beans, 'Ethiopian Yirgacheffe 250g', 'Light roast with citrus and jasmine notes.', '/img/products/beans.svg', 65, 1);
-    const colombian = product(qahwa, beans, 'Colombian Supremo 250g', 'Medium roast with chocolate and caramel notes.', '/img/products/beans.svg', 55, 1);
-    const khawlani = product(qahwa, beans, 'Saudi Khawlani 250g', 'Jazan-grown beans for traditional Saudi coffee.', '/img/products/beans.svg', 80, 1);
-    const v60 = product(qahwa, tools, 'V60 pour-over dripper', 'Ceramic dripper for clean, bright cups.', '/img/products/tools.svg', 45, 1);
-    product(qahwa, tools, 'Gooseneck kettle', 'Slow, precise pouring for pour-over coffee.', '/img/products/tools.svg', 120, 0); // unavailable
+  const beans = await category(qahwa, 'Coffee beans', 'Single-origin beans, 250 g bags');
+  const tools = await category(qahwa, 'Brewing tools', 'Everything for pour-over at home');
+  const ethiopian = await product(qahwa, beans, 'Ethiopian Yirgacheffe 250g', 'Light roast with citrus and jasmine notes.', '1743356629215-abb470447e71', 65);
+  const colombian = await product(qahwa, beans, 'Colombian Supremo 250g', 'Medium roast with chocolate and caramel notes.', '1651051322036-d441b38a85fb', 55);
+  const khawlani = await product(qahwa, beans, 'Saudi Khawlani 250g', 'Jazan-grown beans for traditional Saudi coffee.', '1595069007456-aedfdac0ef45', 80);
+  const v60 = await product(qahwa, tools, 'V60 pour-over dripper', 'Ceramic dripper for clean, bright cups.', '1657040111323-0aa59a7af59d', 45);
+  await product(qahwa, tools, 'Gooseneck kettle', 'Slow, precise pouring for pour-over coffee.', '1500912644938-2fcd28844358', 120, 'unavailable');
 
-    const datesCategory = category(najd, 'Dates');
-    const gifts = category(najd, 'Gift boxes');
-    const sukkari = product(najd, datesCategory, 'Sukkari dates 1kg', 'Soft and sweet, from Al-Qassim.', '/img/products/dates.svg', 40, 1);
-    const ajwa = product(najd, datesCategory, 'Ajwa dates 500g', 'Dark and rich, from Al-Madinah.', '/img/products/dates.svg', 70, 1);
-    product(najd, gifts, 'Eid gift box', 'Mixed dates in a wooden box.', '/img/products/giftbox.svg', 150, 1);
-    product(najd, gifts, 'Maamoul box (24 pieces)', 'Date-filled maamoul cookies.', '/img/products/giftbox.svg', 60, 1);
+  const datesCategory = await category(najd, 'Dates', 'Loose dates by weight');
+  const gifts = await category(najd, 'Gift boxes', 'Ready to give');
+  const sukkari = await product(najd, datesCategory, 'Sukkari dates 1kg', 'Soft and sweet, from Al-Qassim.', '1629738601425-494c3d6ba3e2', 40);
+  const ajwa = await product(najd, datesCategory, 'Ajwa dates 500g', 'Dark and rich, from Al-Madinah.', '1642073537056-20608544f111', 70);
+  await product(najd, gifts, 'Eid gift box', 'Mixed dates in a wooden box.', '1764650909534-ebe7b1206466', 150);
+  await product(najd, gifts, 'Maamoul box (24 pieces)', 'Date-filled maamoul cookies.', '1464195244916-405fa0a82545', 60);
 
-    const printing = category(pixel, 'Printing');
-    const design = category(pixel, 'Design services');
-    const cards = product(pixel, printing, 'Business cards (100 pieces)', 'Double-sided, matte finish, ready in two days.', '/img/products/printing.svg', 90, 1);
-    product(pixel, printing, 'A5 flyers (50 pieces)', 'Full-colour flyers on glossy paper.', '/img/products/printing.svg', 75, 1);
-    product(pixel, design, 'Logo design', 'Three logo ideas and two rounds of changes.', '/img/products/design.svg', 350, 1);
-    product(pixel, design, 'Social media post design', 'One post designed to your brand colours.', '/img/products/design.svg', 120, 1);
+  const printing = await category(pixel, 'Printing', 'Cards, flyers and more');
+  const design = await category(pixel, 'Design services', 'Made by our designers');
+  const cards = await product(pixel, printing, 'Business cards (100 pieces)', 'Double-sided, matte finish, ready in two days.', '1513710281312-7a43f9cdbfcc', 90);
+  await product(pixel, printing, 'A5 flyers (50 pieces)', 'Full-colour flyers on glossy paper.', '1624567881801-a5a85867d990', 75);
+  await product(pixel, design, 'Logo design', 'Three logo ideas and two rounds of changes.', '1559028009-e2f915dc68ae', 350);
+  await product(pixel, design, 'Social media post design', 'One post designed to your brand colours.', '1746014600486-d7f5d25fd2ea', 120);
 
-    // ---------- favorites ----------
-    const addFavorite = db.prepare('INSERT INTO favorites (user_id, product_id) VALUES (?, ?)');
-    addFavorite.run(noura, ethiopian);
-    addFavorite.run(noura, ajwa);
-    addFavorite.run(omar, khawlani);
+  // ---------- favorites ----------
+  await Favorite.create([
+    { userId: noura.id, productId: ethiopian.id },
+    { userId: noura.id, productId: ajwa.id },
+    { userId: omar.id, productId: khawlani.id },
+  ]);
 
-    // ---------- orders in different statuses (so both dashboards have data) ----------
-    const addOrder = db.prepare('INSERT INTO orders (customer_id, vitrine_id, status, total) VALUES (?, ?, ?, ?)');
-    const addItem = db.prepare('INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity) VALUES (?, ?, ?, ?, ?)');
-    const getProduct = db.prepare('SELECT name, price FROM products WHERE id = ?');
-    const order = (customerId, vitrineId, status, lines) => { // lines = [[productId, quantity], ...]
-      const items = lines.map(([productId, quantity]) => ({ productId, quantity, ...getProduct.get(productId) }));
-      const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-      const orderId = addOrder.run(customerId, vitrineId, status, total).lastInsertRowid;
-      for (const i of items) addItem.run(orderId, i.productId, i.name, i.price, i.quantity);
-    };
-    order(noura, qahwa, 'completed', [[ethiopian, 2], [v60, 1]]);
-    order(omar, qahwa, 'ready', [[khawlani, 1]]);
-    order(omar, najd, 'accepted', [[sukkari, 2]]);
-    order(omar, qahwa, 'pending', [[colombian, 2]]);
-    order(noura, pixel, 'pending', [[cards, 1]]);
-  });
+  // ---------- orders in different statuses (so both dashboards have data) ----------
+  const order = async (customer, vitrine, status, lines) => { // lines = [[product, quantity], ...]
+    const totalAmount = lines.reduce((sum, [p, q]) => sum + p.price * q, 0);
+    const created = await Order.create({ userId: customer.id, vitrineId: vitrine.id, status, totalAmount });
+    await OrderItem.create(lines.map(([p, q]) => ({ orderId: created.id, productId: p.id, quantity: q, unitPrice: p.price })));
+  };
+  await order(noura, qahwa, 'completed', [[ethiopian, 2], [v60, 1]]);
+  await order(omar, qahwa, 'ready', [[khawlani, 1]]);
+  await order(omar, najd, 'accepted', [[sukkari, 2]]);
+  await order(omar, qahwa, 'pending', [[colombian, 2]]);
+  await order(noura, pixel, 'pending', [[cards, 1]]);
 }
 
-function reset() {
-  db.exec(`
-    DELETE FROM order_items; DELETE FROM orders; DELETE FROM cart_items; DELETE FROM carts;
-    DELETE FROM favorites; DELETE FROM products; DELETE FROM categories; DELETE FROM vitrines;
-    DELETE FROM users; DELETE FROM sqlite_sequence;`);
+async function reset() {
+  for (const Model of [OrderItem, Order, CartItem, Cart, Favorite, Product, Category, Vitrine, User]) {
+    await Model.deleteMany({});
+  }
 }
 
 // `npm run seed`  ->  wipe everything and load the demo data again
 if (require.main === module) {
-  reset();
-  seed();
-  console.log('Database reset to the demo data.');
+  (async () => {
+    await connectDB();
+    await reset();
+    await seed();
+    console.log('Database reset to the demo data.');
+    await mongoose.disconnect();
+  })().catch((err) => { console.error(err.message); process.exit(1); });
 }
 
 module.exports = { seed };

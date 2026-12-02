@@ -1,35 +1,25 @@
-// Member 1: opens the SQLite database file and creates the tables from schema.sql.
-// Every route file uses:  const { db } = require('../db');
-const fs = require('fs');
-const path = require('path');
+// Member 1: connects to MongoDB (Atlas) with Mongoose.
+// The connection string comes from the .env file:  MONGODB_URI=mongodb+srv://...
+const mongoose = require('mongoose');
 
-let DatabaseSync;
-try {
-  ({ DatabaseSync } = require('node:sqlite')); // built into Node.js 22.13+, nothing to install
-} catch (err) {
-  console.error('This project needs Node.js 22.13 or newer (it uses the built-in node:sqlite module).');
-  console.error(`You have Node.js ${process.version}. Install the current LTS from https://nodejs.org and try again.`);
-  process.exit(1);
-}
+// Every document sent to the browser looks the same: "id" instead of "_id", no "__v".
+mongoose.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (doc, ret) => { delete ret._id; return ret; },
+});
 
-const DB_FILE = path.join(__dirname, '..', 'data', 'vitrine.db');
-fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
-
-const db = new DatabaseSync(DB_FILE);
-db.exec('PRAGMA foreign_keys = ON;'); // SQLite only checks foreign keys when this is ON
-db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
-
-// Runs several SQL statements as ONE unit: all of them succeed, or none of them is saved.
-function transaction(work) {
-  db.exec('BEGIN');
-  try {
-    const result = work();
-    db.exec('COMMIT');
-    return result;
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
+async function connectDB() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    console.error('MONGODB_URI is missing. Copy .env.example to .env and paste your MongoDB Atlas connection string.');
+    process.exit(1);
   }
+  await mongoose.connect(uri);
+  console.log(`Connected to MongoDB (database "${mongoose.connection.name}")`);
 }
 
-module.exports = { db, transaction };
+// true if the text is a valid MongoDB id (24 hex characters). Used to answer 400/404 instead of crashing.
+const isId = (value) => mongoose.isValidObjectId(value) && String(value).length === 24;
+
+module.exports = { mongoose, connectDB, isId };
