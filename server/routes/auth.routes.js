@@ -66,7 +66,7 @@ router.post('/register', async (req, res) => {
     });
 
     // Start session
-    await startSession(req, user.id);
+   await startSession(req, user);
 
     return res.status(201).json({ user });
 
@@ -118,8 +118,8 @@ router.post('/login', async (req, res) => {
     }
 
     // Start session
-    await startSession(req, user.id);
-
+await startSession(req, user);
+    
     return res.status(200).json({ user });
 
   } catch (err) {
