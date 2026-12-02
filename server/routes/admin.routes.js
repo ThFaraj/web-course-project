@@ -52,7 +52,7 @@ router.get('/dashboard', async (req, res) => {
 
 // GET /api/admin/users
 router.get('/users', async (req, res) => {
-  res.json(await User.find().sort({ createdAt: 1 })); // toJSON removes the password hash
+  res.json(await User.find().select('-password').sort({ createdAt: 1 }));
 });
 
 module.exports = router;
