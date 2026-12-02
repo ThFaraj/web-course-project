@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -6,7 +5,7 @@ const userSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
-    trim: true
+    trim: true,
   },
 
   email: {
@@ -14,26 +13,26 @@ const userSchema = new mongoose.Schema({
     required: true,
     unique: true,
     lowercase: true,
-    trim: true
+    trim: true,
   },
 
   password: {
     type: String,
     required: true,
-    select: false
+    select: false,
   },
 
   role: {
     type: String,
     enum: ['customer', 'seller', 'admin'],
     required: true,
-    default: 'customer'
+    default: 'customer',
   },
 
   createdAt: {
     type: Date,
-    default: Date.now
-  }
+    default: Date.now,
+  },
 });
 
 // Hash password before saving
@@ -43,7 +42,7 @@ userSchema.pre('save', async function () {
   this.password = await bcrypt.hash(this.password, 10);
 });
 
-// Remove password from JSON responses
+// Remove password and internal fields from JSON responses
 userSchema.set('toJSON', {
   virtuals: true,
   transform: (doc, ret) => {
@@ -51,11 +50,12 @@ userSchema.set('toJSON', {
     delete ret._id;
     delete ret.__v;
     return ret;
-  }
+  },
 });
 
 // Compare entered password with hashed password
 userSchema.methods.comparePassword = async function (password) {
+  if (!this.password) return false;
   return bcrypt.compare(password, this.password);
 };
 
