@@ -3,7 +3,9 @@
 // Only follow ?next= links that stay on this site
 function safeNext() {
   const next = getParam('next');
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')
+    ? next
+    : null;
 }
 
 async function main() {
