@@ -3,31 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Orders – Vitrine</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <title>Requests – Vitrine</title>
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/seller/seller.css">
+  <link rel="stylesheet" href="/orders/orders.css">
 </head>
 <body>
-  <!-- Member 4: the seller's incoming orders and status updates (FR9) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
-    <div class="page-head">
-      <div>
-        <h1>Orders</h1>
-        <p class="muted">Move each order forward one step: accept it, mark it ready, then completed.</p>
+  <!-- Member 4: screen 22, the requests sent to my vitrine; move each one ONE step forward (FR9) -->
+  <div class="r-side seller-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <aside id="sidebar" class="side" aria-label="Seller navigation"></aside>
+    <main id="main" class="r-main seller-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Requests</h1>
+          <p class="muted" id="summary">Loading…</p>
+        </div>
       </div>
-    </div>
-    <div class="tabs" role="group" aria-label="Filter by status">
-      <button type="button" class="chip active" aria-pressed="true" data-filter="">All</button>
-      <button type="button" class="chip" aria-pressed="false" data-filter="pending">Pending</button>
-      <button type="button" class="chip" aria-pressed="false" data-filter="accepted">Accepted</button>
-      <button type="button" class="chip" aria-pressed="false" data-filter="ready">Ready</button>
-      <button type="button" class="chip" aria-pressed="false" data-filter="completed">Completed</button>
-    </div>
-    <div id="orders"><p class="muted">Loading…</p></div>
-  </main>
+      <nav class="tabs" aria-label="Filter by status">
+        <a href="/orders/incoming.html" data-filter="">All</a>
+        <a href="/orders/incoming.html?status=pending" data-filter="pending">Pending</a>
+        <a href="/orders/incoming.html?status=accepted" data-filter="accepted">Accepted</a>
+        <a href="/orders/incoming.html?status=ready" data-filter="ready">Ready</a>
+        <a href="/orders/incoming.html?status=completed" data-filter="completed">Completed</a>
+      </nav>
+      <div class="card hs r-tbl" id="orders" style="overflow-x:auto"><p class="muted empty-box">Loading…</p></div>
+    </main>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
-  <script src="/orders/order-card.js"></script>
+  <script src="/seller/seller-layout.js"></script>
+  <script src="/orders/orders-ui.js"></script>
   <script src="/orders/incoming.js"></script>
 </body>
 </html>

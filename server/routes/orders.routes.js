@@ -20,12 +20,13 @@ const PREVIOUS_STATUS = { accepted: 'pending', ready: 'accepted', completed: 're
 async function withItems(orders) {
   const items = await OrderItem.find({ orderId: { $in: orders.map((o) => o._id) } });
   const products = await Product.find({ _id: { $in: items.map((i) => i.productId) } });
-  const productName = Object.fromEntries(products.map((p) => [p.id, p.name]));
+  const productById = Object.fromEntries(products.map((p) => [p.id, p]));
   return orders.map((order) => ({
     ...order.toJSON(),
     items: items.filter((i) => String(i.orderId) === order.id).map((i) => ({
       productId: String(i.productId),
-      productName: productName[String(i.productId)] || '(product removed)',
+      productName: productById[String(i.productId)]?.name || '(product removed)',
+      image: productById[String(i.productId)]?.image || null,
       unitPrice: i.unitPrice,
       quantity: i.quantity,
     })),

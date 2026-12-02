@@ -4,24 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My orders – Vitrine</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/orders/orders.css">
 </head>
 <body>
-  <!-- Member 4: the customer's orders and their status (FR9) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
-    <div class="page-head">
-      <div>
-        <h1>My orders</h1>
-        <p class="muted">Each order moves through pending, accepted, ready and completed.</p>
+  <!-- Member 4: screen 09, the requests I sent and their status (FR9) -->
+  <div class="shop-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <header id="navbar"></header>
+    <main id="main" class="wrap shop-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">My orders</h1>
+          <p class="muted">Requests you sent to vitrines, newest first. Each one moves through pending, accepted, ready and completed.</p>
+        </div>
       </div>
-    </div>
-    <div id="notice"></div>
-    <div id="orders"><p class="muted">Loading…</p></div>
-  </main>
+      <div id="notice"></div>
+      <div class="card hs r-tbl" id="orders" style="overflow-x:auto"><p class="muted empty-box">Loading…</p></div>
+    </main>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
-  <script src="/orders/order-card.js"></script>
+  <script src="/orders/orders-ui.js"></script>
   <script src="/orders/my-orders.js"></script>
 </body>
 </html>

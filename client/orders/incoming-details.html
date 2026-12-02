@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request – Vitrine</title>
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/seller/seller.css">
+  <link rel="stylesheet" href="/orders/orders.css">
+</head>
+<body>
+  <!-- Member 4: screen 23, one request sent to my vitrine, with its ONE next-step button (FR9) -->
+  <div class="r-side seller-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <aside id="sidebar" class="side" aria-label="Seller navigation"></aside>
+    <main id="main" class="r-main seller-main">
+      <nav aria-label="Breadcrumb" class="crumbs muted"><a href="/orders/incoming.html">Requests</a> / <span id="crumb-no"></span></nav>
+      <div id="request"><p class="muted">Loading…</p></div>
+    </main>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/seller/seller-layout.js"></script>
+  <script src="/orders/orders-ui.js"></script>
+  <script src="/orders/incoming-details.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+/* Member 4: styles for the cart and request pages (design screens 08, 09, 10, 14, 22, 23).
+   Loaded AFTER /seller/vitrine.css (the approved design, used as delivered) and, on seller pages,
+   after /seller/seller.css (Member 2's sidebar shell). Everything here is extra for these pages only. */
+
+/* ---------- Customer frame (screens 08, 09, 10) ---------- */
+.shop-shell { min-height: 100vh; display: flex; flex-direction: column; background: #FAFAF8; overflow-x: clip; position: relative; }
+.shop-main { width: 100%; padding-top: 28px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 20px; }
+
+/* Temporary: the shared navbar (layout.js, Member 1) still renders the old markup,
+   so it is drawn here in the design's colours until the new customer header exists. */
+#navbar { background: #fff; border-bottom: 1px solid #E3E5E8; }
+#navbar .navbar-inner { max-width: 1280px; margin: 0 auto; padding: 0 40px; min-height: 72px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+#navbar .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.035em; color: #1F6A4F; }
+#navbar .nav-links { display: flex; gap: 2px; flex-wrap: wrap; }
+#navbar .nav-links a { display: inline-flex; align-items: center; height: 44px; padding: 0 10px; border-radius: 8px; font-weight: 500; }
+#navbar .nav-links a:hover { background: #F3F4F5; color: #1A1C1E; }
+#navbar .nav-links a.active { color: #1F6A4F; font-weight: 600; }
+#navbar .nav-account { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+#navbar .badge { font-size: 13px; font-weight: 600; color: #5F6368; border: 1px solid #D5D8DC; border-radius: 4px; padding: 1px 6px; }
+#navbar .btn { height: 36px; padding: 0 12px; font-size: 13px; }
+
+/* toast() from layout.js: keep it on screen (vitrine.css positions it for the static mock-up) */
+.toast { position: fixed; top: 20px; right: 24px; z-index: 30; }
+.toast.error { background: #B3261E; }
+
+/* ---------- Page head and breadcrumb ---------- */
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.page-head > div { display: flex; flex-direction: column; gap: 4px; }
+.page-title { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.crumbs { font-size: 13px; }
+.crumbs a { color: #5F6368; }
+.crumbs span { color: #1A1C1E; }
+
+/* Green note (after sending a request) and the "nothing here" box */
+.note-ok { background: #F2F8F5; border-color: #D3E5DB; padding: 14px 20px; }
+.empty-box { padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+/* Status filter on the seller's Requests page */
+.tabs { flex-wrap: wrap; }
+
+/* Small vitrine logo: its image, or its initials in a coloured square */
+.v-logo { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; object-fit: cover;
+  background: #1F3A5F; color: #F2C14E; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.v-name { display: inline-flex; align-items: center; gap: 10px; }
+
+/* Request table: the row just sent is highlighted */
+tr.row-new td { background: #F2F8F5; }
+.row-actions { text-align: right; white-space: nowrap; }
+.row-actions > * + * { margin-left: 8px; }
+.link-open { font-weight: 600; color: #1F6A4F; }
+
+/* ---------- Request details (screens 10 and 23) ---------- */
+.req-head { padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+.req-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.req-top > div { display: flex; flex-direction: column; gap: 6px; }
+.req-title { font-size: 28px; font-weight: 700; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.req-split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.req-aside { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.req-aside h2, .items-title { font-size: 15px; font-weight: 600; }
+.items-title { padding: 16px 16px 4px; }
+.items-note { font-size: 13px; padding: 12px 16px; border-top: 1px solid #E3E5E8; }
+.total-row td { font-weight: 600; }
+.total-row .num { font-weight: 700; font-size: 20px; }
+
+/* The 4-step tracker: pending -> accepted -> ready -> completed */
+.trk { list-style: none; margin: 0; padding: 0; display: flex; }
+.trk li { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.trk li:last-child { flex: 0 0 auto; }
+.trk .bar { display: flex; align-items: center; }
+.trk .dot { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 14px; background: #fff; border: 1px solid #D5D8DC; color: #5F6368;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.trk .line { flex: 1; height: 2px; background: #E3E5E8; margin: 0 12px; }
+.trk .label { font-weight: 500; color: #5F6368; }
+.trk .current .dot { border: 2px solid #1F6A4F; color: #1F6A4F; font-weight: 700; }
+.trk .current .label { font-weight: 700; color: #1A1C1E; }
+.trk .done .dot { background: #1F6A4F; border-color: #1F6A4F; color: #fff; }
+.trk .done .line { background: #1F6A4F; }
+.trk .done .label { color: #1A1C1E; }
+
+/* ---------- Cart (screens 08 and 14) ---------- */
+.cart-split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.cart-items { overflow: hidden; }
+.cart-shop { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #E3E5E8; background: #FCFCFB; }
+.cart-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto 110px auto; grid-template-areas: "img info qty total rm";
+  gap: 16px; align-items: center; padding: 16px 20px; border-bottom: 1px solid #F0F1F2; }
+.cart-row img { grid-area: img; width: 72px; height: 72px; border-radius: 8px; object-fit: cover; background: #F1F2F4; }
+.cart-row .info { grid-area: info; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cart-row .info a { font-weight: 600; }
+.cart-row .qty { grid-area: qty; }
+.cart-row .qty button:disabled { color: #C4C8CD; cursor: not-allowed; background: none; }
+.cart-row .line-total { grid-area: total; text-align: right; font-weight: 700; }
+.cart-row .remove { grid-area: rm; color: #5F6368; }
+.cart-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; flex-wrap: wrap; }
+.cart-foot a:first-child { font-size: 15px; font-weight: 600; color: #1F6A4F; display: inline-flex; align-items: center; gap: 4px; }
+.cart-summary { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.cart-summary dd { text-align: right; }
+.cart-total { border-top: 1px solid #E3E5E8; padding-top: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.cart-total .num { font-size: 28px; font-weight: 700; }
+.send-btn { width: 100%; height: 52px; }
+.cart-mbar, .cart-mbar[hidden] { display: none !important; }   /* the phone layout's bottom bar (screen 14) */
+
+@media (max-width: 1024px) {
+  .cart-split, .req-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  #navbar .navbar-inner { padding: 8px 16px; gap: 8px 12px; }
+  #navbar .nav-account { margin-left: 0; }
+  .toast { top: auto; bottom: 16px; left: 16px; right: 16px; }
+  .req-head { padding: 20px; }
+  .req-title { font-size: 20px; }
+
+  /* Screen 14: the cart on a phone */
+  .shop-main.cart-page { padding-bottom: 24px; }
+  .cart-row { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "img info total" "img qty rm";
+    gap: 8px 12px; padding: 14px 16px; align-items: start; }
+  .cart-row img { width: 64px; height: 64px; }
+  .cart-row .line-total { white-space: nowrap; }
+  .cart-row .remove { justify-self: end; }
+  .cart-summary { display: none; }
+  .cart-mbar:not([hidden]) { display: flex !important; flex-direction: column; align-items: stretch; gap: 10px; }
+  .cart-mbar .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .cart-mbar .num { font-size: 20px; font-weight: 700; }
+  .cart-mbar .btn { height: 48px; }
+}
