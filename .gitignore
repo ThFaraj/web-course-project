@@ -1,10 +1,15 @@
+# Dependencies
 node_modules/
-data/
-.env
-*.log
-.DS_Store
 
-# Personal study notes and audio (kept local, not shared)
-docs/member-2/
-*.mp3
-*.wav
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS / editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
