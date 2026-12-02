@@ -109,7 +109,7 @@ async function seed() {
       categoryId: cat.id,
       name,
       description,
-      image: photo(photoId),
+      image: photoId.startsWith('/') ? photoId : photo(photoId), // a local /img/... file or an Unsplash photo id
       price,
       availabilityStatus
     });
@@ -148,13 +148,13 @@ async function seed() {
   const v60 = await product(
     qahwa, tools, 'V60 pour-over dripper',
     'Ceramic dripper for clean, bright cups.',
-    '1657040111323-0aa59a7af59d', 45
+    '/img/products/tools.svg', 45
   );
 
   await product(
     qahwa, tools, 'Gooseneck kettle',
     'Slow, precise pouring for pour-over coffee.',
-    '1500912644938-2fcd28844358', 120, 'unavailable'
+    '/img/products/tools.svg', 120, 'unavailable'
   );
 
   // Najd Dates
@@ -214,13 +214,13 @@ async function seed() {
   await product(
     pixel, design, 'Logo design',
     'Three logo ideas and two rounds of changes.',
-    '1559028009-e2f915dc68ae', 350
+    '/img/products/design.svg', 350
   );
 
   await product(
     pixel, design, 'Social media post design',
     'One post designed to your brand colours.',
-    '1746014600486-d7f5d25fd2ea', 120
+    '/img/products/design.svg', 120
   );
 
   // ---------- favorites ----------

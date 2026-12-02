@@ -1,5 +1,6 @@
 const express = require('express');
 const User = require('../models/User');
+const { isEmail } = require('../utils/validate');
 
 const router = express.Router();
 
@@ -45,6 +46,10 @@ router.post('/register', async (req, res, next) => {
       return res.status(400).json({
         error: 'Please provide valid registration data (password must be at least 6 characters).',
       });
+    }
+
+    if (!isEmail(email.trim())) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
 
     const normalizedEmail = email.trim().toLowerCase();

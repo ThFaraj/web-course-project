@@ -1,5 +1,6 @@
-// Member 1: FR10 administrator dashboard (platform overview). Admin only.
+// Member 1: FR1 + FR10 administrator: platform overview (monitor) and vitrine status (manage). Admin only.
 const express = require('express');
+const { isId } = require('../db');
 const User = require('../models/User');
 const Vitrine = require('../models/Vitrine');
 const Category = require('../models/Category');
@@ -53,6 +54,22 @@ router.get('/dashboard', async (req, res) => {
 // GET /api/admin/users
 router.get('/users', async (req, res) => {
   res.json(await User.find().select('-password').sort({ createdAt: 1 }));
+});
+
+// PATCH /api/admin/vitrines/:id/status   { status: 'active' | 'inactive' }
+// The admin can hide a vitrine from the platform (inactive) or show it again (active).
+// An inactive vitrine disappears from browsing and search, and its products cannot be added to carts.
+router.patch('/vitrines/:id/status', async (req, res) => {
+  const { status } = req.body;
+  if (!['active', 'inactive'].includes(status)) {
+    return res.status(400).json({ error: 'Status must be active or inactive' });
+  }
+  const vitrine = isId(req.params.id) && await Vitrine.findById(req.params.id);
+  if (!vitrine) return res.status(404).json({ error: 'Vitrine not found' });
+
+  vitrine.status = status;
+  await vitrine.save();
+  res.json(vitrine);
 });
 
 module.exports = router;

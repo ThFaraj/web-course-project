@@ -63,6 +63,8 @@ async function main() {
     { name: 'Short', email: `short${stamp}@test.example`, password: '123', role: 'customer' }), 400);
   await expect('register as admin is refused', guest.call('POST', '/api/auth/register',
     { name: 'Nope', email: `nope${stamp}@test.example`, password: 'secret123', role: 'admin' }), 400);
+  await expect('register with a badly formed email', guest.call('POST', '/api/auth/register',
+    { name: 'Bad', email: 'not-an-email', password: 'secret123', role: 'customer' }), 400);
   await expect('register a seller', seller.call('POST', '/api/auth/register',
     { name: 'Test Seller', email: `seller${stamp}@test.example`, password: 'secret123', role: 'seller' }), 201);
   await expect('register the same email again', guest.call('POST', '/api/auth/register',
@@ -164,6 +166,12 @@ async function main() {
   await expect('delete a product that is in a past request', seller.call('DELETE', `/api/seller/products/${p1.id}`), 409);
   await expect('admin dashboard', admin.call('GET', '/api/admin/dashboard'), 200);
   await expect('admin user list', admin.call('GET', '/api/admin/users'), 200);
+  const vitrineStatusUrl = `/api/admin/vitrines/${vitrine.id}/status`;
+  await expect('seller cannot use the admin vitrine switch', seller.call('PATCH', vitrineStatusUrl, { status: 'inactive' }), 403);
+  await expect('admin sends a wrong vitrine status', admin.call('PATCH', vitrineStatusUrl, { status: 'closed' }), 400);
+  await expect('admin deactivates a vitrine', admin.call('PATCH', vitrineStatusUrl, { status: 'inactive' }), 200);
+  await expect('the inactive vitrine is hidden from customers', guest.call('GET', `/api/vitrines/${vitrine.id}`), 404);
+  await expect('admin activates it again', admin.call('PATCH', vitrineStatusUrl, { status: 'active' }), 200);
   await expect('logout', customer.call('POST', '/api/auth/logout'), 204);
   await expect('after logout the cart needs a login', customer.call('GET', '/api/cart'), 401);
 
