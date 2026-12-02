@@ -13,3 +13,8 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+data/
+docs/member-2/
+*.mp3
+*.wav
