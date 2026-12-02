@@ -5,18 +5,21 @@ const User = require('../models/User');
 const router = express.Router();
 
 // Start a new session
-function startSession(req, user) {
+function startSession(req, userId) {
   return new Promise((resolve, reject) => {
     req.session.regenerate((err) => {
       if (err) return reject(err);
 
-      req.session.userId = user.id;
-      req.session.user = {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      };
+      req.session.userId = userId;
+
+      req.session.save((err) => {
+        if (err) return reject(err);
+        resolve();
+      });
+    });
+  });
+}
+
 
       req.session.save((err) => {
         if (err) return reject(err);
