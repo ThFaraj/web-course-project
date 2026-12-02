@@ -15,7 +15,15 @@ async function connectDB() {
     console.error('MONGODB_URI is missing. Copy .env.example to .env and paste your MongoDB Atlas connection string.');
     process.exit(1);
   }
-  await mongoose.connect(uri);
+  console.log('Connecting to MongoDB...');
+  try {
+    // give up after 10 seconds instead of waiting silently
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+  } catch (err) {
+    console.error('Could not connect to MongoDB:', err.message);
+    console.error('Check MONGODB_URI in .env, your Atlas user and password, and that your IP is allowed in Atlas Network Access.');
+    process.exit(1);
+  }
   console.log(`Connected to MongoDB (database "${mongoose.connection.name}")`);
 }
 
