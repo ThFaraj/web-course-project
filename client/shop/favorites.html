@@ -4,20 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Favorites – Vitrine</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/shop/shop.css">
 </head>
 <body>
-  <!-- Member 3: my favorites (FR7) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
-    <div class="page-head">
-      <div>
-        <h1>Favorites</h1>
-        <p class="muted">Products and services you saved for later.</p>
+  <!-- Member 3: my saved products, view and remove (FR7) · design screen 07 -->
+  <div class="shop-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <header id="navbar"></header>
+    <main id="main" class="wrap shop-main">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <h1 class="page-title">Favorites</h1>
+        <p class="muted" style="font-size:15px" id="summary"></p>
       </div>
-    </div>
-    <div id="favorites"><p class="muted">Loading…</p></div>
-  </main>
+      <div class="r-g4" id="favorites" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px">
+        <p class="muted">Loading…</p></div>
+    </main>
+    <footer class="shop-footer" id="shop-footer"></footer>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/shop/cards.js"></script>

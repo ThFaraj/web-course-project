@@ -4,26 +4,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vitrine – local shops in one place</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/shop/shop.css">
 </head>
 <body>
-  <!-- Member 3: home page, browse vitrines (FR5) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
+  <!-- Member 3: home page, browse all vitrines (FR5) · design screens 03 and 11 -->
+  <div class="shop-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <header id="navbar"></header>
     <section class="hero">
-      <h1>Browse local vitrines</h1>
-      <p>Each vitrine is a small shop window run by a local seller. Find products and services, then send your order to one vitrine at a time.</p>
-      <form class="search-bar" action="/shop/search.html" role="search">
-        <label class="visually-hidden" for="q">Search products and services</label>
-        <input id="q" name="q" type="search" placeholder="Try coffee, dates or logo design">
-        <button class="btn" type="submit">Search</button>
-      </form>
+      <div class="wrap">
+        <p class="muted" id="greeting" style="font-size:15px">Welcome to Vitrine</p>
+        <h1>What do you need from a local shop today?</h1>
+        <form class="search" role="search" action="/shop/search.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <label class="sr" for="hq">Search products and services</label>
+          <input id="hq" name="q" type="search" placeholder="Try “coffee”, “dates” or “business cards”">
+          <button class="btn btn-p" type="submit">Search</button>
+        </form>
+      </div>
     </section>
-    <section>
-      <h2>Open vitrines</h2>
-      <div id="vitrines" class="grid"><p class="muted">Loading vitrines…</p></div>
-    </section>
-  </main>
+    <main id="main" class="wrap shop-main">
+      <div id="cart-wait"></div>
+      <div class="section-head"><h2>All vitrines</h2><span class="muted num" id="vitrine-count"></span></div>
+      <div class="vgrid" id="vitrines"><p class="muted">Loading vitrines…</p></div>
+    </main>
+    <footer class="shop-footer" id="shop-footer"></footer>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/shop/cards.js"></script>

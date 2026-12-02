@@ -9,18 +9,22 @@ const { requireRole } = require('../middleware/auth');
 const router = express.Router();
 router.use(requireRole('customer'));
 
-// GET /api/favorites   ->  my saved products (newest first), each with its vitrineName
+// GET /api/favorites   ->  my saved products (newest first), each with its vitrineName and vitrineLogo
 router.get('/', async (req, res) => {
   const favorites = await Favorite.find({ userId: req.session.user.id }).sort({ createdAt: -1 });
   const products = await Product.find({ _id: { $in: favorites.map((f) => f.productId) } });
   const vitrines = await Vitrine.find({ _id: { $in: products.map((p) => p.vitrineId) }, status: 'active' });
   const productById = Object.fromEntries(products.map((p) => [p.id, p]));
-  const vitrineName = Object.fromEntries(vitrines.map((v) => [v.id, v.name]));
+  const vitrineById = Object.fromEntries(vitrines.map((v) => [v.id, v]));
 
   res.json(favorites
     .map((f) => productById[String(f.productId)])
-    .filter((p) => p && vitrineName[String(p.vitrineId)]) // hide products of inactive vitrines
-    .map((p) => ({ ...p.toJSON(), vitrineName: vitrineName[String(p.vitrineId)] })));
+    .filter((p) => p && vitrineById[String(p.vitrineId)]) // hide products of inactive vitrines
+    .map((p) => ({
+      ...p.toJSON(),
+      vitrineName: vitrineById[String(p.vitrineId)].name,
+      vitrineLogo: vitrineById[String(p.vitrineId)].logo || '',
+    })));
 });
 
 // POST /api/favorites   { productId }

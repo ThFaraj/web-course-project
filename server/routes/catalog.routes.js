@@ -12,26 +12,38 @@ const router = express.Router();
 // Typed text is searched as plain text, never as a pattern (".*" in the box finds ".*", not everything)
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Adds categoryName and vitrineName to a list of products (2 small queries instead of one per product)
+// "a,b,c" -> ['a','b','c'], so a filter can hold one id or several (the search page's checkboxes)
+const idList = (value) => String(value || '').split(',').map((id) => id.trim()).filter(Boolean);
+
+// Adds categoryName, vitrineName and vitrineLogo to a list of products (2 small queries instead of one per product)
 async function withNames(products) {
   const categories = await Category.find({ _id: { $in: products.map((p) => p.categoryId) } });
   const vitrines = await Vitrine.find({ _id: { $in: products.map((p) => p.vitrineId) } });
   const categoryName = Object.fromEntries(categories.map((c) => [c.id, c.name]));
-  const vitrineName = Object.fromEntries(vitrines.map((v) => [v.id, v.name]));
+  const vitrineById = Object.fromEntries(vitrines.map((v) => [v.id, v]));
   return products.map((p) => ({
     ...p.toJSON(),
     categoryName: categoryName[String(p.categoryId)] || '',
-    vitrineName: vitrineName[String(p.vitrineId)] || '',
+    vitrineName: vitrineById[String(p.vitrineId)]?.name || '',
+    vitrineLogo: vitrineById[String(p.vitrineId)]?.logo || '',
   }));
 }
 
-// GET /api/vitrines   ->  active vitrines with their productCount
+// GET /api/vitrines   ->  active vitrines with productCount, categoryNames and a coverImage
+// (the home page cards show the photo of the vitrine's newest product as the cover)
 router.get('/vitrines', async (req, res) => {
   const vitrines = await Vitrine.find({ status: 'active' }).sort({ name: 1 });
-  res.json(await Promise.all(vitrines.map(async (v) => ({
-    ...v.toJSON(),
-    productCount: await Product.countDocuments({ vitrineId: v._id }),
-  }))));
+  res.json(await Promise.all(vitrines.map(async (v) => {
+    const cover = await Product.findOne({ vitrineId: v._id, image: { $nin: ['', null] } })
+      .sort({ availabilityStatus: 1, createdAt: -1 }); // "available" sorts before "unavailable"
+    const categories = await Category.find({ vitrineId: v._id }).sort({ name: 1 });
+    return {
+      ...v.toJSON(),
+      productCount: await Product.countDocuments({ vitrineId: v._id }),
+      categoryNames: categories.map((c) => c.name),
+      coverImage: cover ? cover.image : '',
+    };
+  })));
 });
 
 // GET /api/vitrines/:id   ->  one active vitrine + its categories
@@ -65,12 +77,15 @@ router.get('/categories', async (req, res) => {
 });
 
 // GET /api/products?q=&vitrineId=&categoryId=&minPrice=&maxPrice=&availability=available
+// vitrineId and categoryId take one id or several, separated by commas: ?categoryId=id1,id2
 router.get('/products', async (req, res) => {
-  const { q, vitrineId, categoryId, minPrice, maxPrice, availability } = req.query;
+  const { q, minPrice, maxPrice, availability } = req.query;
+  const vitrineIds = idList(req.query.vitrineId);
+  const categoryIds = idList(req.query.categoryId);
 
   // 1) validate the filters
-  for (const [name, value] of Object.entries({ vitrineId, categoryId })) {
-    if (value && !isId(value)) return res.status(400).json({ error: `${name} is not valid` });
+  for (const [name, ids] of Object.entries({ vitrineId: vitrineIds, categoryId: categoryIds })) {
+    if (!ids.every(isId)) return res.status(400).json({ error: `${name} is not valid` });
   }
   for (const [name, value] of Object.entries({ minPrice, maxPrice })) {
     if (value !== undefined && value !== '' && Number.isNaN(Number(value))) {
@@ -91,8 +106,8 @@ router.get('/products', async (req, res) => {
     const text = new RegExp(escapeRegex(String(q)), 'i');
     filter.$or = [{ name: text }, { description: text }];
   }
-  if (vitrineId) filter.vitrineId = { $in: activeIds.filter((id) => String(id) === vitrineId) };
-  if (categoryId) filter.categoryId = categoryId;
+  if (vitrineIds.length) filter.vitrineId = { $in: activeIds.filter((id) => vitrineIds.includes(String(id))) };
+  if (categoryIds.length) filter.categoryId = { $in: categoryIds };
   if (minPrice || maxPrice) {
     filter.price = {};
     if (minPrice) filter.price.$gte = Number(minPrice);

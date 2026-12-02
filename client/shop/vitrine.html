@@ -4,16 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vitrine</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/shop/shop.css">
 </head>
 <body>
-  <!-- Member 3: one vitrine with its categories and products (FR5) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
-    <div id="vitrine-head"><p class="muted">Loading…</p></div>
-    <div id="category-chips" class="chips" role="group" aria-label="Filter by category"></div>
-    <div id="products" class="grid"></div>
-  </main>
+  <!-- Member 3: one vitrine, its categories and its products (FR5) · design screens 05 and 12 -->
+  <div class="shop-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <header id="navbar"></header>
+    <div class="wrap" style="width:100%;padding-top:20px;display:flex;flex-direction:column;gap:16px">
+      <nav aria-label="Breadcrumb" class="crumbs muted" id="crumbs"><a href="/">Home</a></nav>
+      <section class="card v-head" id="vitrine-head"><p class="muted">Loading…</p></section>
+    </div>
+    <div class="r-aside wrap" id="vitrine-body" style="width:100%;padding-top:24px;padding-bottom:48px;display:flex;gap:32px;align-items:flex-start">
+      <aside class="v-side">
+        <nav class="card cat-nav" aria-label="Categories" id="cat-nav"></nav>
+        <div id="cart-box"></div>
+        <section class="card side-card" aria-labelledby="contact-title">
+          <h2 id="contact-title">Contact</h2>
+          <p class="contact-text" id="contact"></p>
+        </section>
+      </aside>
+      <main id="main" class="v-products">
+        <nav class="cat-chips hs" aria-label="Categories" id="cat-chips"></nav>
+        <div id="products" class="v-products"></div>
+      </main>
+    </div>
+    <footer class="shop-footer" id="shop-footer"></footer>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/shop/cards.js"></script>

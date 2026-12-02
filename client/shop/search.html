@@ -4,35 +4,54 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Search – Vitrine</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/seller/vitrine.css">
+  <link rel="stylesheet" href="/shop/shop.css">
 </head>
 <body>
-  <!-- Member 3: search and filter products/services (FR6) -->
-  <header id="navbar" class="navbar"></header>
-  <main>
-    <div class="page-head">
-      <div>
-        <h1>Search products and services</h1>
-        <p class="muted" id="result-count"></p>
+  <!-- Member 3: search and filter products and services (FR6) · design screen 04 -->
+  <div class="shop-shell">
+    <a class="skip" href="#main">Skip to content</a>
+    <header id="navbar"></header>
+    <main id="main" class="wrap shop-main">
+      <nav aria-label="Breadcrumb" class="crumbs muted"><a href="/">Home</a> / <span>Search</span></nav>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <h1 class="page-title" id="title">Search</h1>
+        <p class="muted" id="subtitle"></p>
       </div>
-    </div>
-    <form id="filters" class="filters" role="search">
-      <label class="wide">Keyword <input name="q" type="search" placeholder="e.g. coffee"></label>
-      <label>Vitrine <select name="vitrineId"><option value="">All vitrines</option></select></label>
-      <label>Category <select name="categoryId"></select></label>
-      <label>Min price <input name="minPrice" type="number" min="0" step="0.01"></label>
-      <label>Max price <input name="maxPrice" type="number" min="0" step="0.01"></label>
-      <label>Availability
-        <select name="availability">
-          <option value="">Any</option>
-          <option value="available">Available</option>
-          <option value="unavailable">Unavailable</option>
-        </select>
-      </label>
-      <button class="btn" type="submit">Search</button>
-    </form>
-    <div id="results" class="grid"></div>
-  </main>
+      <form class="search search-top" role="search" id="search-form">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label class="sr" for="q">Search products and services</label>
+        <input id="q" name="q" type="search" placeholder="Search products and services">
+        <button class="btn btn-sm btn-p" type="submit">Search</button>
+      </form>
+      <div class="r-aside" style="display:flex;gap:32px;align-items:flex-start">
+        <aside class="card filters" aria-label="Filters">
+          <div class="filters-head"><h2>Filters</h2>
+            <button class="btn btn-sm btn-ghost" type="button" id="clear-all" style="color:#1F6A4F">Clear all</button></div>
+          <fieldset><legend>Vitrine</legend><div id="vitrine-filters"></div></fieldset>
+          <fieldset><legend>Category</legend><div id="category-filters"></div></fieldset>
+          <fieldset><legend>Price (SAR)</legend>
+            <div class="price-row">
+              <label class="sr" for="min-price">Minimum price</label>
+              <input id="min-price" class="in" type="number" min="0" step="0.01" placeholder="Min">
+              <span class="muted" aria-hidden="true">–</span>
+              <label class="sr" for="max-price">Maximum price</label>
+              <input id="max-price" class="in" type="number" min="0" step="0.01" placeholder="Max">
+            </div>
+          </fieldset>
+          <fieldset><legend>Availability</legend>
+            <label class="check"><input type="checkbox" id="available-only">Available only</label>
+          </fieldset>
+        </aside>
+        <section class="results" aria-label="Results">
+          <div class="active-filters" id="active-filters"></div>
+          <div class="r-g3" id="results" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+            <p class="muted">Loading…</p></div>
+        </section>
+      </div>
+    </main>
+    <footer class="shop-footer" id="shop-footer"></footer>
+  </div>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/shop/cards.js"></script>

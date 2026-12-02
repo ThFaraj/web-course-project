@@ -1,34 +1,48 @@
-// Member 3: my favorites, view and remove (FR7)
+// Member 3: my saved products, view and remove (FR7) · design screen 07
+let products = [];
+
 async function main() {
   const user = await initPage('customer');
   if (!user) return;
-  load();
-}
+  renderShopFooter();
 
-async function load() {
-  const box = document.getElementById('favorites');
-  const products = await api.get('/api/favorites');
-
-  if (!products.length) {
-    box.className = '';
-    box.innerHTML = `<div class="panel empty"><p>Nothing saved yet. Open a product and choose Save to favorites.</p>
-                     <a class="btn" href="/shop/search.html">Browse products</a></div>`;
-    return;
-  }
-
-  box.className = 'grid';
-  box.innerHTML = products.map((p) => productCardHTML(p,
-    `<button type="button" class="btn small secondary" data-remove="${p.id}">Remove</button>`)).join('');
-
-  box.querySelectorAll('[data-remove]').forEach((button) => button.addEventListener('click', async () => {
+  // the heart and the "Remove from favorites" button both remove the product from this list
+  document.getElementById('favorites').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-fav], [data-remove]');
+    if (!button) return;
+    const id = button.dataset.fav || button.dataset.remove;
+    button.disabled = true;
     try {
-      await api.del(`/api/favorites/${button.dataset.remove}`);
+      await api.del(`/api/favorites/${encodeURIComponent(id)}`);
+      products = products.filter((p) => p.id !== id);
       toast('Removed from favorites');
-      load();
+      render();
     } catch (err) {
+      button.disabled = false;
       toast(err.message, 'error');
     }
-  }));
+  });
+
+  try {
+    products = await api.get('/api/favorites');
+    render();
+  } catch (err) {
+    document.getElementById('favorites').innerHTML = `<div class="card empty-box" style="grid-column:1/-1"><p>${escapeHtml(err.message)}</p></div>`;
+  }
+}
+
+function render() {
+  const vitrineCount = new Set(products.map((p) => p.vitrineId)).size;
+  document.getElementById('summary').textContent = products.length
+    ? `${plural(products.length, 'saved product')} from ${plural(vitrineCount, 'vitrine')}` : '';
+
+  const box = document.getElementById('favorites');
+  box.innerHTML = products.length
+    ? products.map((p) => productCardHTML(p, { showVitrine: true, favorite: true, remove: true })).join('')
+    : `<div class="card empty-box" style="grid-column:1/-1">
+         <h2 style="font-size:15px;font-weight:600">Nothing saved yet</h2>
+         <p class="muted">Tap the heart on any product to keep it here for later.</p>
+         <a class="btn btn-p" href="/">Browse vitrines</a></div>`;
 }
 
 main();
