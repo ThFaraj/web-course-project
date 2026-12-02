@@ -21,7 +21,7 @@ async function main() {
   }
 
   if (!orders.length) {
-    box.innerHTML = `<div class="empty-box"><p>No orders yet.</p><a class="btn btn-p" href="/shop/search.html">Browse products</a></div>`;
+    box.innerHTML = `<div class="empty-box"><p>No requests yet.</p><a class="btn btn-p" href="/shop/search.html">Browse products</a></div>`;
     return;
   }
 

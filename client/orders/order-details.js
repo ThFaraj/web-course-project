@@ -18,14 +18,15 @@ async function main() {
   const order = orders.find((o) => o.id === id);
   if (!order) {
     box.innerHTML = `<div class="card empty-box"><p>This request was not found.</p>
-      <a class="btn" href="/orders/my-orders.html">Back to my orders</a></div>`;
+      <a class="btn" href="/orders/my-orders.html">Back to my requests</a></div>`;
     return;
   }
 
-  let vitrine = { id: order.vitrineId, name: order.vitrineName };
+  // No id = the vitrine is closed or removed: show its name only, and no "Visit" button
+  let vitrine = { id: null, name: order.vitrineName };
   try {
     vitrine = await api.get(`/api/vitrines/${encodeURIComponent(order.vitrineId)}`);
-  } catch { /* vitrine closed or removed: show its name only */ }
+  } catch { /* 404: the vitrine is no longer open */ }
 
   render(order, vitrine);
 }
@@ -68,7 +69,8 @@ function render(order, vitrine) {
               <span class="muted" style="font-size:13px">Pickup at the shop</span></div></div>
           <dl><dt>Contact</dt><dd>${vitrine.contactInfo ? escapeHtml(vitrine.contactInfo) : '<span class="muted">Not given</span>'}</dd></dl>
           <p class="muted" style="font-size:13px">No online payment: arrange payment and pickup with the shop.</p>
-          ${visit ? `<a class="btn" href="${visit}">Visit ${shop}</a>` : ''}
+          ${visit ? `<a class="btn" href="${visit}">Visit ${shop}</a>`
+            : '<p class="muted" style="font-size:13px">This vitrine is no longer open on Vitrine.</p>'}
         </aside>
       </div>
     </div>`;

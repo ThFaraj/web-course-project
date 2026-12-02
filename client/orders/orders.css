@@ -98,6 +98,8 @@ tr.row-new td { background: #F2F8F5; }
 .cart-total .num { font-size: 28px; font-weight: 700; }
 .send-btn { width: 100%; height: 52px; }
 .cart-mbar, .cart-mbar[hidden] { display: none !important; }   /* the phone layout's bottom bar (screen 14) */
+.cart-note-m { display: none; font-size: 13px; }                 /* the pickup note under the items, phone only */
+#main h1:focus { outline: none; }                                /* the heading only takes focus after a cart change */
 
 @media (max-width: 1024px) {
   .cart-split, .req-split { grid-template-columns: minmax(0, 1fr); }
@@ -118,6 +120,7 @@ tr.row-new td { background: #F2F8F5; }
   .cart-row .line-total { white-space: nowrap; }
   .cart-row .remove { justify-self: end; }
   .cart-summary { display: none; }
+  .cart-note-m { display: block; }
   .cart-mbar:not([hidden]) { display: flex !important; flex-direction: column; align-items: stretch; gap: 10px; }
   .cart-mbar .row { display: flex; justify-content: space-between; align-items: baseline; }
   .cart-mbar .num { font-size: 20px; font-weight: 700; }

@@ -5,6 +5,10 @@ const HEADLINE = { pending: 'New request', accepted: 'Accepted', ready: 'Ready f
 let ctx = null;
 let order = null;
 
+// whenText() gives "Today, 2:05 PM", "Yesterday, 7:15 PM" or "28 Nov 2026".
+// Inside a sentence only "today"/"yesterday" become lowercase; month names keep their capital.
+const sentPhrase = (isoDate) => whenText(isoDate).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase());
+
 async function main() {
   ctx = await initSellerPage('requests');
   if (!ctx) return;
@@ -42,7 +46,7 @@ function render() {
   const next = REQUEST_NEXT[order.status];
   const current = REQUEST_STEPS.indexOf(order.status);
   // Under each step: when it was received, "Done", or which button comes next
-  const notes = { pending: `Received ${whenText(order.orderDate).toLowerCase()}` };
+  const notes = { pending: `Received ${sentPhrase(order.orderDate)}` };
   REQUEST_STEPS.slice(1).forEach((step, i) => {
     const index = i + 1;
     const buttonText = REQUEST_NEXT[REQUEST_STEPS[index - 1]].text;
@@ -56,7 +60,7 @@ function render() {
       <section class="card req-head r-pad" aria-labelledby="req-title">
         <div class="req-top r-wrap">
           <div>
-            <span class="muted">Request ${reqNo(order.id)} from ${escapeHtml(order.customerName)} · ${whenText(order.orderDate).toLowerCase()}</span>
+            <span class="muted">Request ${reqNo(order.id)} from ${escapeHtml(order.customerName)} · ${sentPhrase(order.orderDate)}</span>
             <h1 id="req-title" class="req-title">${HEADLINE[order.status]} ${reqBadge(order.status)}</h1>
             <p class="muted">${hintText()}</p>
           </div>

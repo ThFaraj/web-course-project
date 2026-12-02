@@ -36,6 +36,9 @@ async function loadCart() {
   const vitrineLink = `/shop/vitrine.html?id=${encodeURIComponent(cart.vitrine.id)}`;
   const sendText = `Send request to ${vitrineName}`;
   summary.textContent = `${plural(cart.itemCount, 'item')} from ${cart.vitrine.name}`;
+  // Shown in the summary box on a computer, and under the items on a phone (screen 14), where the box is hidden
+  const note = `${vitrineName} confirms your request and prepares it for pickup. There is no online payment.
+    You can follow its status in <a href="/orders/my-orders.html">My requests</a>.`;
 
   box.innerHTML = `
     <div class="cart-split">
@@ -53,9 +56,9 @@ async function loadCart() {
         <dl><dt>Products</dt><dd class="num">${cart.items.length}</dd><dt>Items</dt><dd class="num">${cart.itemCount}</dd></dl>
         <div class="cart-total"><span style="font-weight:600">Estimated total</span><span class="num">${reqMoney(cart.total)}</span></div>
         <button type="button" class="btn btn-p send-btn" data-send>${sendText}</button>
-        <p class="muted" style="font-size:13px">${vitrineName} confirms your request and prepares it for pickup.
-          There is no online payment. You can follow its status in <a href="/orders/my-orders.html">My orders</a>.</p>
+        <p class="muted" style="font-size:13px">${note}</p>
       </aside>
+      <p class="muted cart-note-m">${note}</p>
     </div>`;
 
   // Screen 14: on a phone the total and the send button stay at the bottom of the screen
@@ -65,9 +68,9 @@ async function loadCart() {
     <button type="button" class="btn btn-p" data-send>${sendText}</button>`;
 
   box.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () =>
-    changeQuantity(button.dataset.product, Number(button.dataset.qty) + Number(button.dataset.step))));
-  box.querySelectorAll('[data-remove]').forEach((button) =>
-    button.addEventListener('click', () => removeItem(button.dataset.remove)));
+    changeQuantity(button.dataset.product, Number(button.dataset.qty) + Number(button.dataset.step), button.dataset.step)));
+  box.querySelectorAll('[data-remove]').forEach((button, index) =>
+    button.addEventListener('click', () => removeItem(button.dataset.remove, index)));
   document.getElementById('empty-cart').addEventListener('click', emptyCart);
   document.querySelectorAll('[data-send]').forEach((button) => button.addEventListener('click', submitOrder));
 }
@@ -85,42 +88,64 @@ function rowHTML(item) {
         ${item.availabilityStatus === 'available' ? '' : '<span class="na">Unavailable: remove it to send the request</span>'}
       </div>
       <div class="qty" role="group" aria-label="Quantity of ${name}">
-        ${stepButton(-1, 'Decrease', '−')}<output class="num" aria-live="polite">${item.quantity}</output>${stepButton(1, 'Increase', '+')}
+        ${stepButton(-1, 'Decrease', '−')}<output class="num">${item.quantity}</output>${stepButton(1, 'Increase', '+')}
       </div>
       <span class="num line-total">${reqMoney(item.lineTotal)}</span>
       <button type="button" class="btn btn-sm btn-ghost remove" data-remove="${item.productId}">Remove</button>
     </div>`;
 }
 
-// Runs one cart change, then redraws the cart (also after an error, so the page shows the real cart)
-async function cartChange(action) {
+// Runs one cart change, then redraws the cart (also after an error, so the page shows the real cart).
+// The redraw replaces every button, so focusAfter() picks where the keyboard focus goes next,
+// and `said` is read out by screen readers (the #cart-live region).
+async function cartChange(action, focusAfter) {
   if (busy) return;
   busy = true;
   document.querySelectorAll('#cart button').forEach((b) => { b.disabled = true; });
+  let said = '';
   try {
-    await action();
+    said = (await action()) || '';
   } catch (err) {
     toast(err.message, 'error');
   }
   busy = false;
-  loadCart();
+  await loadCart();
+  const target = focusAfter && focusAfter();
+  (target || document.querySelector('#main h1')).focus();
+  const live = document.getElementById('cart-live');
+  live.textContent = ''; // clear first, so the same sentence twice in a row is still read out
+  setTimeout(() => { live.textContent = said; }, 50);
 }
 
-function changeQuantity(productId, quantity) {
+function changeQuantity(productId, quantity, step) {
   // 400 "Quantity must be a whole number of 1 or more" is shown if it ever happens
-  return cartChange(() => api.patch(`/api/cart/items/${productId}`, { quantity }));
+  return cartChange(async () => {
+    await api.patch(`/api/cart/items/${productId}`, { quantity });
+    return `Quantity is now ${quantity}`;
+  }, () => {
+    // Stay on the same − or + button; if − is now disabled (quantity 1), move to +
+    const same = document.querySelector(`[data-product="${productId}"][data-step="${step}"]`);
+    return same && !same.disabled ? same : document.querySelector(`[data-product="${productId}"][data-step="1"]`);
+  });
 }
 
-function removeItem(productId) {
+function removeItem(productId, index) {
   return cartChange(async () => {
     await api.del(`/api/cart/items/${productId}`);
     toast('Removed from your cart');
+  }, () => {
+    // The Remove button of the row that took its place, or the row above, or "Browse products" if the cart is empty
+    const buttons = document.querySelectorAll('[data-remove]');
+    return buttons[Math.min(index, buttons.length - 1)] || document.querySelector('#cart a.btn');
   });
 }
 
 function emptyCart() {
   if (!confirm('Remove everything from your cart?')) return;
-  cartChange(() => api.del('/api/cart'));
+  cartChange(async () => {
+    await api.del('/api/cart');
+    return 'Your cart is empty';
+  }, () => document.querySelector('#cart a.btn'));
 }
 
 async function submitOrder() {
