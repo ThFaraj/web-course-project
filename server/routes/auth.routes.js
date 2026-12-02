@@ -33,12 +33,12 @@ router.post('/register', async (req, res) => {
     const { name, email, password, role } = req.body || {};
 
     // Validate input
-    if (
-      !name?.trim() ||
-      !email?.trim() ||
-      !password ||
-      (role && !['customer', 'seller'].includes(role))
-    ) {
+ if (
+  typeof name !== 'string' || !name.trim() ||
+  typeof email !== 'string' || !email.trim() ||
+  typeof password !== 'string' || !password ||
+  (role && !['customer', 'seller'].includes(role))
+) {
       return res.status(400).json({
         error: 'Please provide valid registration data.'
       });
