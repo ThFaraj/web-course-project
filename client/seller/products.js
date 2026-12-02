@@ -7,7 +7,7 @@ const UNAVAILABLE = `<span class="na"><svg width="14" height="14" viewBox="0 0 2
 async function main() {
   const ctx = await initSellerPage('products');
   if (!ctx) return;
-  load();
+  void load();
 }
 
 async function load() {
@@ -45,7 +45,7 @@ async function load() {
         </tr>`).join('')}</tbody>
     </table>`;
 
-  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => { remove(b.dataset.delete, b.dataset.name); }));
+  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => { void remove(b.dataset.delete, b.dataset.name); }));
 }
 
 async function remove(id, name) {
@@ -53,10 +53,10 @@ async function remove(id, name) {
   try {
     await api.del(`/api/seller/products/${id}`); // 204 No Content
     toast('Product deleted');
-    load();
+    void load();
   } catch (err) {
     toast(err.message, 'error');
   }
 }
 
-main();
+void main();

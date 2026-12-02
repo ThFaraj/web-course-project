@@ -104,4 +104,4 @@ function recentHTML(orders) {
   </section>`;
 }
 
-main();
+void main();

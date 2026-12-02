@@ -51,7 +51,7 @@ function renderNavbar(user) {
         toast(err.message || 'Could not log out', 'error');
       }
     };
-    logoutButton.addEventListener('click', () => { logOut(); });
+    logoutButton.addEventListener('click', () => { void logOut(); });
   }
 }
 

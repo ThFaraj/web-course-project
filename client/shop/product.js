@@ -62,7 +62,7 @@ function render() {
   if (isCustomer() && available()) {
     document.getElementById('dec').addEventListener('click', () => setQuantity(quantity - 1));
     document.getElementById('inc').addEventListener('click', () => setQuantity(quantity + 1));
-    document.getElementById('add-to-cart').addEventListener('click', () => { addToCart(); });
+    document.getElementById('add-to-cart').addEventListener('click', () => { void addToCart(); });
   }
 }
 
@@ -150,4 +150,4 @@ function showAddedToast() {
   setTimeout(() => box.remove(), 5000);
 }
 
-main();
+void main();

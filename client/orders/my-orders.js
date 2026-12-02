@@ -47,4 +47,4 @@ function rowHTML(order, isNew) {
     </tr>`;
 }
 
-main();
+void main();

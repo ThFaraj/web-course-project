@@ -2,8 +2,8 @@
 async function main() {
   const ctx = await initSellerPage('categories');
   if (!ctx) return;
-  document.getElementById('category-form').addEventListener('submit', (event) => { addCategory(event); });
-  load();
+  document.getElementById('category-form').addEventListener('submit', (event) => { void addCategory(event); });
+  void load();
 }
 
 async function load() {
@@ -30,8 +30,8 @@ async function load() {
         </tr>`).join('')}</tbody>
     </table>`;
 
-  box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => { rename(b.dataset.rename, b.dataset.name, b.dataset.description); }));
-  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => { remove(b.dataset.delete, b.dataset.name); }));
+  box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => { void rename(b.dataset.rename, b.dataset.name, b.dataset.description); }));
+  box.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', () => { void remove(b.dataset.delete, b.dataset.name); }));
 }
 
 async function addCategory(event) {
@@ -43,7 +43,7 @@ async function addCategory(event) {
     await api.post('/api/seller/categories', formToObject(form)); // 201 Created
     toast(`Category "${form.elements.name.value.trim()}" added`);
     form.reset();
-    load();
+    void load();
   } catch (err) {
     errorBox.textContent = err.message; // 400 empty name, 409 "You already have a category with this name"
   }
@@ -55,7 +55,7 @@ async function rename(id, oldName, description) {
   try {
     await api.put(`/api/seller/categories/${id}`, { name, description }); // PUT = full update: keep the description
     toast('Category renamed');
-    load();
+    void load();
   } catch (err) {
     toast(err.message, 'error');
   }
@@ -66,10 +66,10 @@ async function remove(id, name) {
   try {
     await api.del(`/api/seller/categories/${id}`); // 204 No Content
     toast('Category deleted');
-    load();
+    void load();
   } catch (err) {
     toast(err.message, 'error'); // 409 while the category still has products
   }
 }
 
-main();
+void main();

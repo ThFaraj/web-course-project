@@ -19,7 +19,7 @@ async function main() {
       errorBox.textContent = err.message; // e.g. 400 "Vitrine name is required"
     }
   };
-  form.addEventListener('submit', (event) => { onSubmit(event); });
+  form.addEventListener('submit', (event) => { void onSubmit(event); });
 }
 
-main();
+void main();

@@ -171,4 +171,4 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-main();
+void main();

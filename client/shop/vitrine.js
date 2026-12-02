@@ -40,15 +40,15 @@ async function main() {
     if (activeCategory) url.searchParams.set('category', activeCategory); else url.searchParams.delete('category');
     history.replaceState(null, '', url);
     renderCategories();
-    loadProducts();
+    void loadProducts();
   };
   document.getElementById('cat-nav').addEventListener('click', onCategory);
   document.getElementById('cat-chips').addEventListener('click', onCategory);
   if (favIds) wireFavButtons(document.getElementById('products'), user, favIds);
 
   renderCategories();
-  loadProducts();
-  if (user && user.role === 'customer') showCart();
+  void loadProducts();
+  if (user && user.role === 'customer') void showCart();
 }
 
 // "All products" + one entry per category: a list on the side (desktop), chips above the products (phone)
@@ -109,4 +109,4 @@ async function showCart() {
   }
 }
 
-main();
+void main();

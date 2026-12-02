@@ -3,7 +3,7 @@ async function main() {
   const user = await initPage(); // public page: guests are welcome
   renderShopFooter();
   if (user) document.getElementById('greeting').textContent = `${shopGreeting()}, ${user.name.split(' ')[0]}`;
-  if (user && user.role === 'customer') showWaitingCart();
+  if (user && user.role === 'customer') void showWaitingCart();
 
   const box = document.getElementById('vitrines');
   try {
@@ -36,4 +36,4 @@ async function showWaitingCart() {
   }
 }
 
-main();
+void main();

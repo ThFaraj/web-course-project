@@ -83,7 +83,7 @@ function render() {
     </div>`;
 
   const button = document.getElementById('next-step');
-  if (button) button.addEventListener('click', () => { moveForward(button, next.status); });
+  if (button) button.addEventListener('click', () => { void moveForward(button, next.status); });
 }
 
 async function moveForward(button, status) {
@@ -103,4 +103,4 @@ async function moveForward(button, status) {
   } catch { /* keep the old count */ }
 }
 
-main();
+void main();

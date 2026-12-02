@@ -27,7 +27,7 @@ async function main() {
       errorBox.textContent = err.message; // e.g. 401 "Wrong email or password"
     }
   };
-  form.addEventListener('submit', (event) => { onSubmit(event); });
+  form.addEventListener('submit', (event) => { void onSubmit(event); });
 
   document.querySelectorAll('[data-email]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -37,4 +37,4 @@ async function main() {
   });
 }
 
-main();
+void main();

@@ -15,14 +15,14 @@ async function main() {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     state.q = form.elements.q.value.trim();
-    search();
+    void search();
   });
-  document.getElementById('min-price').addEventListener('change', (e) => { state.minPrice = e.target.value; search(); });
-  document.getElementById('max-price').addEventListener('change', (e) => { state.maxPrice = e.target.value; search(); });
-  document.getElementById('available-only').addEventListener('change', (e) => { state.availableOnly = e.target.checked; search(); });
+  document.getElementById('min-price').addEventListener('change', (e) => { state.minPrice = e.target.value; void search(); });
+  document.getElementById('max-price').addEventListener('change', (e) => { state.maxPrice = e.target.value; void search(); });
+  document.getElementById('available-only').addEventListener('change', (e) => { state.availableOnly = e.target.checked; void search(); });
   document.getElementById('clear-all').addEventListener('click', () => {
     Object.assign(state, { vitrineIds: new Set(), categoryIds: new Set(), minPrice: '', maxPrice: '', availableOnly: false });
-    search();
+    void search();
   });
   // one handler for every checkbox in the two lists
   document.querySelector('.filters').addEventListener('change', (event) => {
@@ -31,7 +31,7 @@ async function main() {
     const set = lists[box.name];
     if (!set) return;
     if (box.checked) set.add(box.value); else set.delete(box.value);
-    search();
+    void search();
   });
   // the "x" buttons above the results remove one filter
   document.getElementById('active-filters').addEventListener('click', (event) => {
@@ -42,11 +42,11 @@ async function main() {
     if (kind === 'category') state.categoryIds.delete(value);
     if (kind === 'price') { state.minPrice = ''; state.maxPrice = ''; }
     if (kind === 'available') state.availableOnly = false;
-    search();
+    void search();
   });
   if (favIds) wireFavButtons(document.getElementById('results'), user, favIds);
 
-  search();
+  void search();
 }
 
 // The filters live in the address (?q=coffee&maxPrice=60), so reloading or sharing the link keeps them
@@ -166,4 +166,4 @@ function renderResults(products) {
          <p class="muted">Try another word, or remove a filter.</p></div>`;
 }
 
-main();
+void main();

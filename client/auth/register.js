@@ -18,7 +18,7 @@ async function main() {
       errorBox.textContent = err.message; // e.g. 409 "This email is already registered"
     }
   };
-  form.addEventListener('submit', (event) => { onSubmit(event); });
+  form.addEventListener('submit', (event) => { void onSubmit(event); });
 }
 
-main();
+void main();

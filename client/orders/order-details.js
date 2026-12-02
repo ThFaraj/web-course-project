@@ -76,4 +76,4 @@ function render(order, vitrine) {
     </div>`;
 }
 
-main();
+void main();

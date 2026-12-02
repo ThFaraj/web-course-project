@@ -22,7 +22,7 @@ async function main() {
       toast(err.message, 'error');
     }
   };
-  document.getElementById('favorites').addEventListener('click', (event) => { onClick(event); });
+  document.getElementById('favorites').addEventListener('click', (event) => { void onClick(event); });
 
   try {
     products = await api.get('/api/favorites');
@@ -46,4 +46,4 @@ function render() {
          <a class="btn btn-p" href="/">Browse vitrines</a></div>`;
 }
 
-main();
+void main();

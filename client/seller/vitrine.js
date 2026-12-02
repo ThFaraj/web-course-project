@@ -33,7 +33,7 @@ async function main() {
       errorBox.textContent = err.message; // e.g. 400 "Contact email is not valid"
     }
   };
-  form.addEventListener('submit', (event) => { onSubmit(event); });
+  form.addEventListener('submit', (event) => { void onSubmit(event); });
 }
 
 function fillForm(form, vitrine) {
@@ -41,4 +41,4 @@ function fillForm(form, vitrine) {
   form.querySelector(`input[name="status"][value="${vitrine.status}"]`).checked = true;
 }
 
-main();
+void main();

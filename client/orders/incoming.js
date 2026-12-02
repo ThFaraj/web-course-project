@@ -15,9 +15,9 @@ async function main() {
     event.preventDefault(); // filter in place; the URL still changes so Back and reload keep the filter
     currentFilter = tab.dataset.filter;
     history.replaceState(null, '', tab.href);
-    load();
+    void load();
   }));
-  load();
+  void load();
 }
 
 function markActiveTab() {
@@ -56,7 +56,7 @@ async function load() {
       <tbody>${orders.map(rowHTML).join('')}</tbody>
     </table>`;
 
-  box.querySelectorAll('[data-next]').forEach((button) => button.addEventListener('click', () => { moveForward(button); }));
+  box.querySelectorAll('[data-next]').forEach((button) => button.addEventListener('click', () => { void moveForward(button); }));
 }
 
 function rowHTML(order) {
@@ -85,8 +85,8 @@ async function moveForward(button) {
   } catch (err) {
     toast(err.message, 'error'); // 409 if the step is not allowed (e.g. someone else already moved it)
   }
-  load();
-  refreshSidebar();
+  void load();
+  void refreshSidebar();
 }
 
 // The pending count next to "Requests" in the sidebar changes after accepting a request
@@ -97,4 +97,4 @@ async function refreshSidebar() {
   } catch { /* the old count stays; not worth an error message */ }
 }
 
-main();
+void main();

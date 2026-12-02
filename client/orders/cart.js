@@ -7,7 +7,7 @@ let busy = false; // one cart change at a time, so fast clicks cannot send stale
 async function main() {
   const user = await initPage('customer');
   if (!user) return;
-  loadCart();
+  void loadCart();
 }
 
 async function loadCart() {
@@ -68,12 +68,12 @@ async function loadCart() {
     <button type="button" class="btn btn-p" data-send>${sendText}</button>`;
 
   box.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => {
-    changeQuantity(button.dataset.product, Number(button.dataset.qty) + Number(button.dataset.step), button.dataset.step);
+    void changeQuantity(button.dataset.product, Number(button.dataset.qty) + Number(button.dataset.step), button.dataset.step);
   }));
   box.querySelectorAll('[data-remove]').forEach((button, index) =>
-    button.addEventListener('click', () => { removeItem(button.dataset.remove, index); }));
+    button.addEventListener('click', () => { void removeItem(button.dataset.remove, index); }));
   document.getElementById('empty-cart').addEventListener('click', emptyCart);
-  document.querySelectorAll('[data-send]').forEach((button) => button.addEventListener('click', () => { submitOrder(); }));
+  document.querySelectorAll('[data-send]').forEach((button) => button.addEventListener('click', () => { void submitOrder(); }));
 }
 
 function rowHTML(item) {
@@ -143,7 +143,7 @@ function removeItem(productId, index) {
 
 function emptyCart() {
   if (!confirm('Remove everything from your cart?')) return;
-  cartChange(async () => {
+  void cartChange(async () => {
     await api.del('/api/cart');
     return 'Your cart is empty';
   }, () => document.querySelector('#cart a.btn'));
@@ -163,4 +163,4 @@ async function submitOrder() {
   }
 }
 
-main();
+void main();

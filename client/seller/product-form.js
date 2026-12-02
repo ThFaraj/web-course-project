@@ -33,12 +33,12 @@ async function main() {
     document.getElementById('save').textContent = 'Save changes';
     const deleteButton = document.getElementById('delete');
     deleteButton.hidden = false;
-    deleteButton.addEventListener('click', () => { removeProduct(); });
+    deleteButton.addEventListener('click', () => { void removeProduct(); });
   }
 
   wireRadioCards(document.getElementById('availability'));
   wirePreview(form.elements.image, document.getElementById('image-preview'));
-  form.addEventListener('submit', (event) => { save(event); });
+  form.addEventListener('submit', (event) => { void save(event); });
 }
 
 function fillForm(form, p) {
@@ -73,4 +73,4 @@ async function removeProduct() {
   }
 }
 
-main();
+void main();

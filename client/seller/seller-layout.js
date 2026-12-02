@@ -115,7 +115,7 @@ function renderSidebar(user, vitrine, active) {
     await api.post('/api/auth/logout');
     location.href = '/auth/login.html';
   };
-  document.getElementById('logout-link').addEventListener('click', (event) => { logOut(event); });
+  document.getElementById('logout-link').addEventListener('click', (event) => { void logOut(event); });
 }
 
 /* ---------- small helpers for the seller pages ---------- */
