@@ -6,7 +6,14 @@ function missingFields(body, fields) {
   return fields.filter((f) => body[f] === undefined || body[f] === null || String(body[f]).trim() === '');
 }
 
-const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value));
+// "name@domain.tld": one @, no spaces, and a dot inside the domain (checked without a regular expression)
+function isEmail(value) {
+  const text = String(value);
+  const at = text.indexOf('@');
+  if (/\s/.test(text) || at < 1 || at !== text.lastIndexOf('@')) return false;
+  const domain = text.slice(at + 1);
+  return domain.slice(1, -1).includes('.'); // a dot with text before and after it
+}
 
 // A whole number >= 1 (used for quantities)
 const isPositiveInt = (value) => Number.isInteger(Number(value)) && Number(value) >= 1;
